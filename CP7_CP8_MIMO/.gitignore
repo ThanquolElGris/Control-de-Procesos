@@ -1,0 +1,9 @@
+informe/*.aux
+informe/*.log
+informe/*.out
+informe/*.toc
+informe/python/__pycache__/
+matlab/figuras/
+matlab/slprj/
+matlab/*.slxc
+matlab/*.asv

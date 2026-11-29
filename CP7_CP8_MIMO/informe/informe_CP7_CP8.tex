@@ -1,0 +1,426 @@
+\documentclass[conference,a4paper]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands,es-tabla]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{cite}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc}
+\usepackage[hidelinks]{hyperref}
+
+\tikzset{
+  blk/.style={draw,rectangle,minimum height=7mm,minimum width=10mm,inner sep=2pt,font=\footnotesize},
+  sm/.style={draw,circle,inner sep=0pt,minimum size=4mm,font=\scriptsize},
+  >={Stealth[length=1.6mm]}, every path/.style={->}}
+
+\lstset{language=Matlab,basicstyle=\ttfamily\scriptsize,breaklines=true,
+  keywordstyle=\color{blue!60!black},commentstyle=\color{green!40!black},
+  stringstyle=\color{purple!70!black},showstringspaces=false,frame=single,
+  columns=fullflexible,
+  literate={°}{{$^\circ$}}1 {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1}
+
+\newcommand{\s}{\,s}
+\begin{document}
+
+\title{Control de Sistemas MIMO: Arreglo de Bristol y Síntesis de Desacopladores\\
+\large Desarrollo de los ejercicios CP7.3 y CP8.1}
+
+\author{\IEEEauthorblockN{Nombre Apellido del estudiante}
+\IEEEauthorblockA{Control de Procesos\\
+Escuela/Facultad de Ingeniería, Universidad\\
+Noviembre de 2026}}
+
+\maketitle
+
+\begin{abstract}
+Se desarrollan los ejercicios CP7.3 (tanque de mezcla con salidas nivel y temperatura) y CP8.1 (planta $2\times2$ de primer orden) del curso de Control de Procesos. Para cada planta se obtiene el modelo en ganancias estáticas, se determina el mejor acoplamiento mediante el arreglo de ganancias relativas (RGA) de Bristol, se diseñan controladores PI descentralizados por cancelación de polos y se evalúa su desempeño sin interacción, con interacción y con desacopladores ideales. Se comparan los acoples sugerido y contrario al de Bristol. Se muestra que el acople contrario conduce a inestabilidad en lazo cerrado en ambos ejercicios, que los desacopladores eliminan la interacción pero modifican la ganancia de la planta vista por cada controlador (en un factor $1/\lambda$), y que es necesario redimensionar los controladores para recuperar las especificaciones. Todos los resultados se validan con scripts de MATLAB y modelos de Simulink que se entregan junto con este informe.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Sistemas MIMO, arreglo de ganancias relativas, Bristol, desacopladores, control descentralizado, PI.
+\end{IEEEkeywords}
+
+%======================================================================
+\section{Introducción}
+En los procesos multivariables cada variable manipulada afecta a más de una variable controlada. Cuando se usa control descentralizado (un lazo SISO por cada par entrada--salida) hay que decidir qué entrada controla cada salida y cuánto perturba cada lazo a los demás. El arreglo de ganancias relativas de Bristol \cite{bristol66} sirve para elegir ese acoplamiento a partir del modelo estático. Los desacopladores \cite{seborg,ogunnaike} compensan la interacción dinámica. En este informe se aplican ambas herramientas a dos plantas $2\times2$ y se contrasta la teoría con simulaciones en MATLAB/Simulink.
+
+%======================================================================
+\section{Marco teórico}
+\subsection{Arreglo de ganancias relativas}
+Sea el modelo en variaciones $\Delta\mathbf{y}=\mathbf{K}\,\Delta\mathbf{m}$ con $\mathbf{K}=\mathbf{H}(0)$. La ganancia relativa entre $m_j$ e $y_i$ es el cociente entre la ganancia con los demás lazos abiertos y la ganancia con los demás lazos perfectamente controlados:
+\begin{equation}
+\lambda_{ij}=\frac{\left(\partial y_i/\partial m_j\right)_{\Delta m_{k\neq j}=0}}{\left(\partial y_i/\partial m_j\right)_{\Delta y_{k\neq i}=0}} .
+\end{equation}
+Para $2\times2$, al imponer $\Delta y_2=0$ se obtiene $\Delta m_2=-(H_{21}/H_{22})\Delta m_1$ y por lo tanto
+\begin{equation}
+\lambda_{11}=\frac{H_{11}}{H_{11}-H_{12}H_{21}/H_{22}}=\frac{H_{11}H_{22}}{H_{11}H_{22}-H_{12}H_{21}},
+\end{equation}
+con $\lambda_{12}=\lambda_{21}=1-\lambda_{11}$ y $\lambda_{22}=\lambda_{11}$. En forma matricial, $\boldsymbol{\Lambda}=\mathbf{K}\circ(\mathbf{K}^{-1})^{T}$, donde $\circ$ es el producto elemento a elemento (\texttt{K.*inv(K).'} en MATLAB). Se aparea $m_j\!\to\!y_i$ cuando $\lambda_{ij}$ es positivo y lo más cercano a 1. Un valor $\lambda_{ij}<0$ significa que la ganancia efectiva cambia de signo al cerrar los otros lazos, lo que vuelve inestable el lazo cerrado si este tiene acción integral.
+
+\subsection{Desacopladores ideales $2\times2$}
+Con la planta ordenada por lazos ($P_{ii}$ es la FT directa del lazo $i$) y el mando $\mathbf{u}=\mathbf{D}\mathbf{v}$, $\mathbf{D}=\left[\begin{smallmatrix}1 & D_{12}\\ D_{21} & 1\end{smallmatrix}\right]$, se impone que $\mathbf{G}=\mathbf{P}\mathbf{D}$ sea diagonal:
+\begin{align}
+D_{12}&=-\frac{P_{12}}{P_{11}}, & D_{21}&=-\frac{P_{21}}{P_{22}},\label{eq:D}\\
+G_{11}&=P_{11}-\frac{P_{12}P_{21}}{P_{22}}, & G_{22}&=P_{22}-\frac{P_{21}P_{12}}{P_{11}} .\label{eq:G}
+\end{align}
+En estado estable, $G_{ii}(0)=P_{ii}(0)/\lambda_{ii}$. Es decir, el desacoplador multiplica por $1/\lambda$ la ganancia que ve cada controlador.
+
+\subsection{Diseño PI por cancelación de polos}
+\emph{CP7.3.} Las FT directas son de la forma $K_0/[(\tau_v s+1)(\tau s+1)]$. Con $C(s)=K_p(T_i s+1)/(T_i s)$ y $T_i=\tau$ (se cancela el polo lento) queda $L(s)=K_L/[s(\tau_v s+1)]$ con $K_L=K_pK_0/T_i$, y la ecuación característica es
+\begin{equation}
+s^2+\frac{1}{\tau_v}s+\frac{K_L}{\tau_v}=0\;\Rightarrow\;\zeta=\frac{1}{2\sqrt{K_L\tau_v}},\quad K_L=\frac{1}{4\zeta^2\tau_v}.
+\end{equation}
+Para $M_p\le4\%$ se necesita $\zeta\ge0{,}716$. Se elige $\zeta=0{,}75$, que da $M_p=2{,}84\%$. La acción integral asegura error estacionario nulo.
+
+\emph{CP8.1.} Para $K_0/(\tau s+1)$ se usa $C(s)=(\tau s+1)/(K_0\tau_c s)$, de modo que $L=1/(\tau_c s)$ y $T(s)=1/(\tau_c s+1)$, con $\tau_c=0{,}5$\,s.
+
+\subsection{Herramientas de validación}
+Cada ejercicio tiene su script (\texttt{CP7\_3.m}, \texttt{CP8\_1.m}). El script calcula el RGA, los controladores y los desacopladores. Luego simula cada caso de dos formas independientes: \textit{(i)} un modelo LTI con \texttt{feedback}/\texttt{lsim} y \textit{(ii)} un modelo Simulink paramétrico (Fig.~\ref{fig:lazo}). Las dos respuestas se superponen y el script reporta la diferencia máxima entre ellas. El script \texttt{construir\_modelos.m} genera los modelos \texttt{.slx}, y el Apéndice~\ref{ap:arch} lista todos los archivos. En todos los casos se aplica un escalón unitario en $r_1$ en $t=0$ y otro en $r_2$ a mitad de la simulación.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[node distance=4mm and 5mm]
+\node (r1) {$r_1$};
+\node[sm,right=3mm of r1] (e1) {};
+\node[blk,right=of e1] (c1) {$C_1$};
+\coordinate[right=4mm of c1] (b1);
+\node[sm,right=11mm of b1] (u1) {$+$};
+\node[blk,right=of u1,minimum height=24mm,minimum width=16mm,anchor=north west,yshift=3.5mm] (P) {$\begin{matrix}P_{11}&k P_{12}\\ kP_{21}&P_{22}\end{matrix}$};
+\node (r2) [below=17mm of r1] {$r_2$};
+\node[sm,right=3mm of r2] (e2) {};
+\node[blk,right=of e2] (c2) {$C_2$};
+\coordinate[right=4mm of c2] (b2);
+\node[sm,right=14mm of b2] (u2) {$+$};
+\node[blk] (d21) at ($(b1)!0.33!(b2)+(7mm,0)$) {$D_{21}$};
+\node[blk] (d12) at ($(b1)!0.67!(b2)+(7mm,0)$) {$D_{12}$};
+\draw (r1)--(e1); \draw (e1)--node[above,font=\scriptsize]{$e_1$}(c1); \draw[-] (c1)--(b1); \draw (b1)--node[above,font=\scriptsize,pos=.3]{$v_1$}(u1);
+\draw (r2)--(e2); \draw (e2)--node[above,font=\scriptsize]{$e_2$}(c2); \draw[-] (c2)--(b2); \draw (b2)--node[below,font=\scriptsize,pos=.3]{$v_2$}(u2);
+\draw (b1)|-(d21); \draw (d21.east)-|(u2);
+\draw (b2)|-(d12); \draw (d12.east)-|(u1);
+\draw (u1)--node[above,font=\scriptsize]{$u_1$}(u1-|P.west);
+\draw (u2)--node[below,font=\scriptsize]{$u_2$}(u2-|P.west);
+\draw (P.east|-u1)--++(6mm,0) node[right]{$y_1$};
+\draw (P.east|-u2)--++(6mm,0) node[right]{$y_2$};
+\draw ($(P.east|-u1)+(3mm,0)$)--++(0,6mm)-|(e1) node[pos=.97,left,font=\scriptsize]{$-$};
+\draw ($(P.east|-u2)+(3mm,0)$)--++(0,-6mm)-|(e2) node[pos=.97,left,font=\scriptsize]{$-$};
+\end{tikzpicture}
+\caption{Estructura del modelo Simulink \texttt{CP7\_3\_lazo\_MIMO.slx} / \texttt{CP8\_1\_lazo\_MIMO.slx}: PI descentralizados, desacopladores hacia adelante y planta ordenada por lazos. $k$ (\texttt{kint}) habilita (1) o anula (0) la interacción.}
+\label{fig:lazo}
+\end{figure}
+
+%======================================================================
+\section{CP7.3: Tanque de mezcla}
+Datos: $T_1=30\,^\circ$C, $T_2=60\,^\circ$C, $A=1$\,m$^2$, $T_v=30$\,s$=0{,}5$\,min, $K_v=0{,}1$\,m$^3$/min/V. Punto de operación: $h_o=1$\,m, $F_{3o}=1$\,m$^3$/min, $T_{3o}=55\,^\circ$C, $c=0{,}5$\,m$^3$/min/m. Todo el análisis se hace en minutos.
+
+\subsection{Modelo (tarea extra) y diagrama en bloques (inciso a)}
+Balance de masa ($\rho$ constante, $F_3=c\,h$): $A\,\dot h=F_1+F_2-c\,h$, de donde $H(s)=[F_1(s)+F_2(s)]/(As+c)$.
+Balance de energía ($c_p$ constante): $\frac{d}{dt}(Ah\,T_3)=F_1T_1+F_2T_2-F_3T_3$. Si se resta $T_3$ veces el balance de masa queda $Ah\,\dot T_3=F_1(T_1-T_3)+F_2(T_2-T_3)$. Al linealizar en torno al punto de operación ($F_{1o}+F_{2o}=F_{3o}$) se obtiene
+\begin{equation}
+T_3(s)=\frac{(T_1-T_{3o})F_1(s)+(T_2-T_{3o})F_2(s)}{A h_o s+F_{3o}} .
+\end{equation}
+Las válvulas son $F_i(s)=K_v/(T_vs+1)\,M_i(s)$. La Fig.~\ref{fig:tanque} muestra el diagrama, que está implementado en \texttt{CP7\_3\_planta\_tanque.slx}. Con los datos numéricos:
+\begin{align}
+H_{11}&=H_{12}=\frac{0{,}1}{(0{,}5s+1)(s+0{,}5)}, \\
+H_{21}&=\frac{-2{,}5}{(0{,}5s+1)(s+1)},\quad H_{22}=\frac{0{,}5}{(0{,}5s+1)(s+1)} .
+\end{align}
+
+\begin{figure}[!t]
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node (m1) at (0,0) {$M_1$};
+\node[blk] (v1) at (1.4,0) {$\frac{K_v}{T_v s+1}$};
+\node (m2) at (0,-2.4) {$M_2$};
+\node[blk] (v2) at (1.4,-2.4) {$\frac{K_v}{T_v s+1}$};
+\coordinate (b1) at (2.6,0); \coordinate (b2) at (2.8,-2.4);
+\node[blk] (k1) at (4.0,-0.9) {$T_1-T_{3o}$};
+\node[blk] (k2) at (4.0,-2.4) {$T_2-T_{3o}$};
+\node[sm] (sf) at (6.1,0) {$+$};
+\node[sm] (sq) at (5.4,-2.4) {$+$};
+\node[blk] (gh) at (7.3,0) {$\frac{1}{As+c}$};
+\node[blk] (gt) at (7.0,-2.4) {$\frac{1}{Ah_o s+F_{3o}}$};
+\node (h) at (8.6,0) {$H$};
+\node (t3) at (8.6,-2.4) {$T_3$};
+\draw (m1)--(v1); \draw (m2)--(v2);
+\draw (v1)--node[above,pos=.25,font=\scriptsize]{$F_1$}(sf);
+\draw (v2)--node[above,pos=.35,font=\scriptsize]{$F_2$}(k2);
+\fill (b1) circle (0.6pt); \fill (b2) circle (0.6pt);
+\draw (b1)|-(k1);
+\draw (k1.east)-|(sq);
+\draw (b2)--(2.8,-1.6)-|(sf);
+\draw (k2)--(sq); \draw (sq)--(gt); \draw (gt)--(t3);
+\draw (sf)--(gh); \draw (gh)--(h);
+\end{tikzpicture}}
+\caption{Diagrama en bloques del tanque de mezcla (\texttt{CP7\_3\_planta\_tanque.slx}).}
+\label{fig:tanque}
+\end{figure}
+
+\subsection{Modelo en ganancias estáticas (inciso b)}
+\begin{equation}
+\begin{bmatrix}\Delta H\\ \Delta T_3\end{bmatrix}=
+\underbrace{\begin{bmatrix}0{,}2 & 0{,}2\\ -2{,}5 & 0{,}5\end{bmatrix}}_{\mathbf{K}}
+\begin{bmatrix}\Delta M_1\\ \Delta M_2\end{bmatrix},\qquad \det\mathbf{K}=0{,}6 .
+\end{equation}
+Las unidades son m/V y $^\circ$C/V. El modelo Simulink de la planta, con escalones $\Delta M_1=1$ ($t=0$) y $\Delta M_2=1$ ($t=20$\,min), reproduce estas ganancias.
+
+\subsection{Mejor acoplamiento según Bristol (inciso c)}
+\begin{equation}
+\lambda_{11}=\frac{0{,}2\cdot0{,}5}{0{,}6}=\frac16,\qquad
+\boldsymbol{\Lambda}=\begin{bmatrix}0{,}167 & 0{,}833\\ 0{,}833 & 0{,}167\end{bmatrix}.
+\end{equation}
+El acople recomendado es el antidiagonal: \textbf{$M_2\to H$} y \textbf{$M_1\to T_3$} ($\lambda=0{,}833$). Al cerrar el otro lazo, la ganancia efectiva aumenta en $1/0{,}833=1{,}2$, una interacción moderada. El lazo $M_1\to T_3$ tiene ganancia negativa ($K_{21}=-2{,}5$): abrir la válvula de agua fría baja $T_3$, así que el proceso es de \emph{acción inversa}. Su controlador debe tener $K_p<0$, lo que en terminología industrial es un controlador de acción \emph{directa}. Esto no perjudica el control mientras el signo esté bien elegido. Si se usara $K_p>0$, la realimentación sería positiva y el lazo sería inestable. En la práctica hay que configurar la acción del controlador y revisarla al pasar a automático.
+
+\subsection{Diseño de controladores, acople de Bristol (inciso d)}
+Lazo 1 ($H\leftarrow M_2$): $K_0=0{,}2$, $\tau=A/c=2$\,min. Lazo 2 ($T_3\leftarrow M_1$): $K_0=-2{,}5$, $\tau=Ah_o/F_{3o}=1$\,min. Con $\zeta=0{,}75$ y $K_L=0{,}889$:
+\begin{align}
+C_H(s)&=8{,}889\,\frac{2s+1}{2s}, & C_{T_3}(s)&=-0{,}3556\,\frac{s+1}{s}.
+\end{align}
+Cada lazo nominal queda $T(s)=1{,}778/(s^2+2s+1{,}778)$, con $\omega_n=1{,}33$\,rad/min, $M_p=2{,}84\%$ y $t_s\approx4{,}3$\,min.
+
+\subsection{Desempeño sin y con interacción (incisos e y f)}
+La Fig.~\ref{fig:7ef} y la Tabla~\ref{tab:cp7} resumen los resultados. Sin interacción ($k=0$) se cumplen las especificaciones: $M_p=2{,}84\%$ y error nulo. Con la interacción de la planta el sistema sigue estable y con error estacionario nulo, gracias a la acción integral de ambos lazos. Sin embargo, el sobrepaso sube a $10{,}5\%$ en ambas salidas, por encima del 4\% pedido. Además, el escalón de nivel desvía $T_3$ hasta $1{,}9\,^\circ$C: el lazo de nivel abre la válvula de fluido caliente ($M_2$), lo que eleva $T_3$ hasta que el lazo de temperatura lo compensa abriendo $M_1$.
+
+\begin{figure}[!t]\centering
+\includegraphics[width=\columnwidth]{figs/cp7_bristol_ef.pdf}
+\caption{CP7.3 e--f) Acople de Bristol: sin interacción vs.\ con interacción.}
+\label{fig:7ef}
+\end{figure}
+
+\subsection{FT en lazo cerrado con interacción (inciso g)}
+Con $\Delta(s)=s^4+4s^3+7{,}556s^2+7{,}111s+3{,}793$:
+\begin{align}
+\frac{H}{R_H}&=\frac{T_3}{R_{T_3}}=\frac{1{,}778s^2+3{,}556s+3{,}793}{\Delta(s)},\\
+\frac{T_3}{R_H}&=\frac{8{,}889\,s(s+2)(s+0{,}5)}{(s+1)\,\Delta(s)},\\
+\frac{H}{R_{T_3}}&=\frac{-0{,}0711\,s(s+1)(s+2)}{(s+0{,}5)\,\Delta(s)} .
+\end{align}
+Polos: $-1{,}409\pm j0{,}972$, $-0{,}591\pm j0{,}972$, $-1$ y $-0{,}5$. Todos tienen parte real negativa, por lo que el sistema es \textbf{estable}. Los polos $-1$ y $-0{,}5$ son polos de la planta cancelados por los ceros de los PI, que reaparecen en los términos cruzados. El par $-0{,}591\pm j0{,}972$ tiene $\zeta=0{,}52$, lo que explica el sobrepaso de $\approx10\%$. Los términos cruzados tienen un cero en $s=0$, así que la interacción se anula en estado estable.
+
+\subsection{Desacopladores y rediseño (incisos h, i, j, k)}
+Con la planta ordenada por lazos $\mathbf{P}=\left[\begin{smallmatrix}H_{12}&H_{11}\\H_{22}&H_{21}\end{smallmatrix}\right]$ y (\ref{eq:D}):
+\begin{equation}
+D_{12}=-\frac{H_{11}}{H_{12}}=-1,\qquad D_{21}=-\frac{H_{22}}{H_{21}}=0{,}2 .
+\end{equation}
+Las dinámicas se cancelan exactamente, así que los desacopladores son ganancias puras y realizables. \textbf{h)} Con los controladores de d) la interacción desaparece por completo (Fig.~\ref{fig:7hk}), pero $M_p=5{,}23\%>4\%$, porque la planta desacoplada tiene una ganancia 1,2 veces mayor. \textbf{i)} Por (\ref{eq:G}):
+\begin{equation}
+G_{11}=\frac{0{,}12}{(0{,}5s+1)(s+0{,}5)},\qquad G_{22}=\frac{-3}{(0{,}5s+1)(s+1)} .
+\end{equation}
+\textbf{j)} Con el mismo método de diseño: $C_H=7{,}407\,(2s+1)/(2s)$ y $C_{T_3}=-0{,}2963\,(s+1)/s$. \textbf{k)} Con estos controladores se recupera exactamente la respuesta nominal: $M_p=2{,}84\%$, $t_s=4{,}3$\,min, sin interacción y con error nulo. Se cumplen todos los requerimientos.
+
+\begin{figure}[!t]\centering
+\includegraphics[width=\columnwidth]{figs/cp7_bristol_hk.pdf}
+\caption{CP7.3 h, k) Acople de Bristol con desacopladores: controladores originales vs.\ rediseñados.}
+\label{fig:7hk}
+\end{figure}
+
+\begin{table}[!t]\centering
+\caption{Índices de desempeño CP7.3 (escalón en $r_H$ en $t=0$ y en $r_{T_3}$ en $t=15$\,min; $|\Delta T_3|_{\max}$: desviación de $T_3$ por el escalón en $r_H$, en $^\circ$C)}
+\label{tab:cp7}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Caso & $M_{p,H}$ [\%] & $M_{p,T_3}$ [\%] & $t_s$ [min] & $|\Delta T_3|_{\max}$\\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Acople de Bristol ($M_2\to H$, $M_1\to T_3$)}}\\
+e) sin interacción & 2,84 & 2,84 & 4,3 & 0\\
+f) con interacción & 10,46 & 10,44 & 5,0 & 1,90\\
+h) desacop.\ + $C$ de d) & 5,23 & 5,23 & 4,1 & 0\\
+k) desacop.\ + $C$ rediseñ. & 2,84 & 2,84 & 4,3 & 0\\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Acople contrario ($M_1\to H$, $M_2\to T_3$)}}\\
+m) sin interacción & 2,84 & 2,84 & 4,3 & 0\\
+n) con interacción & \multicolumn{4}{c}{inestable (polos $0{,}279\pm j1{,}554$)}\\
+p) desacop.\ + $C$ de l) & 36,4 & 36,4 & 3,4 & 0\\
+s) desacop.\ + $C$ rediseñ. & 2,84 & 2,84 & 4,3 & 0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Acople no sugerido por Bristol (incisos l a s)}
+\textbf{l)} Lazo 1 ($H\leftarrow M_1$): $K_0=0{,}2$, $\tau=2$, con $C_H=8{,}889\,(2s+1)/(2s)$. Lazo 2 ($T_3\leftarrow M_2$): $K_0=0{,}5$, $\tau=1$, con $C_{T_3}=1{,}778\,(s+1)/s$ (acción directa del proceso).
+
+\textbf{m)} Sin interacción la respuesta es idéntica a la de e): $M_p=2{,}84\%$, error nulo. Se cumplen los requerimientos (Fig.~\ref{fig:7mn}, arriba).
+
+\textbf{n, o)} Con interacción el sistema es \textbf{inestable} (Fig.~\ref{fig:7mn}, abajo): las salidas oscilan con amplitud creciente. Las FT en lazo cerrado son
+\begin{align}
+\frac{H}{R_H}&=\frac{T_3}{R_{T_3}}=\frac{1{,}778s^2+3{,}556s+18{,}96}{\Delta_N(s)},\\
+\frac{T_3}{R_H}&=\frac{-44{,}44\,s(s+2)(s+0{,}5)}{(s+1)\,\Delta_N(s)},\\
+\frac{H}{R_{T_3}}&=\frac{0{,}3556\,s(s+1)(s+2)}{(s+0{,}5)\,\Delta_N(s)},
+\end{align}
+con $\Delta_N(s)=s^4+4s^3+7{,}556s^2+7{,}111s+18{,}96$. Sus raíces son $-2{,}279\pm j1{,}554$ y $\mathbf{+0{,}279\pm j1{,}554}$. El criterio de Routh confirma dos cambios de signo en la primera columna ($1;\;4;\;5{,}78;\;-6{,}01;\;18{,}96$). La causa es que $\lambda_{11}=1/6$: al cerrar el otro lazo la ganancia efectiva se multiplica por 6, y un lazo ajustado para $K_L=0{,}889$ pasa a $K_L\approx5{,}3$. Con la dinámica adicional de la interacción, eso basta para desestabilizar el sistema.
+
+\begin{figure}[!t]\centering
+\includegraphics[width=0.8\columnwidth]{figs/cp7_nob_m.pdf}\\
+\includegraphics[width=0.8\columnwidth]{figs/cp7_nob_n.pdf}
+\caption{CP7.3 Acople contrario a Bristol: m) sin interacción (arriba) y n) con interacción (abajo), inestable.}
+\label{fig:7mn}
+\end{figure}
+
+\textbf{p)} $D_{12}=-H_{12}/H_{11}=-1$, $D_{21}=-H_{21}/H_{22}=5$. Con los controladores de l) el sistema queda desacoplado y estable, pero $M_p=36{,}4\%$ (Fig.~\ref{fig:7ps}). \textbf{q)} La planta desacoplada es
+$G_{11}=0{,}6/[(0{,}5s+1)(s+0{,}5)]=6H_{11}$ y $G_{22}=3/[(0{,}5s+1)(s+1)]=6H_{22}$, es decir, la ganancia sube en un factor $1/\lambda_{11}=6$. \textbf{r)} Los controladores rediseñados son $C_H=1{,}481\,(2s+1)/(2s)$ y $C_{T_3}=0{,}2963\,(s+1)/s$. \textbf{s)} Con ellos se cumplen los requerimientos: $M_p=2{,}84\%$, error nulo y sin interacción.
+
+\begin{figure}[!t]\centering
+\includegraphics[width=\columnwidth]{figs/cp7_nob_ps.pdf}
+\caption{CP7.3 p, s) Acople contrario con desacopladores: controladores de l) vs.\ rediseñados.}
+\label{fig:7ps}
+\end{figure}
+
+\emph{Comparación con el acople de Bristol.} Con desacoplamiento ideal y la misma especificación para ambos lazos, el compensador multivariable total $\mathbf{D}\mathbf{C}=\mathbf{P}^{-1}\mathrm{diag}(L_1,L_2)$ resulta \emph{idéntico} en los dos acoples. Por eso las respuestas de k) y s) coinciden, al igual que los mandos (máx.\ $|\Delta M|=8{,}03$\,V en ambos). También se verificó numéricamente que siguen coincidiendo ante errores de $\pm20\%$ en las ganancias de temperatura. La diferencia está en la \emph{integridad}: el acople contrario depende de desacopladores grandes ($D_{21}=5$) y se vuelve inestable si estos fallan, saturan o se desconectan (inciso n). El acople de Bristol usa desacopladores pequeños ($D_{21}=0{,}2$) y sigue siendo estable sin ellos (inciso f), con solo un 10\% de sobrepaso. Por eso se prefiere el acople de Bristol.
+
+\begin{figure}[!t]\centering
+\includegraphics[width=\columnwidth]{figs/cp7_bristol_u.pdf}
+\caption{CP7.3 Mandos reales con interacción (f) y con desacopladores y controladores rediseñados (k), acople de Bristol.}
+\label{fig:7u}
+\end{figure}
+
+\subsection{Rango de $T_{3o}$ para el acople $F_1\to H$, $F_2\to T_3$}
+En general, $K_{11}=K_{12}=K_v/c$, $K_{21}=K_v(T_1-T_{3o})/F_{3o}$ y $K_{22}=K_v(T_2-T_{3o})/F_{3o}$, por lo que
+\begin{equation}
+\lambda_{11}=\frac{K_{22}}{K_{22}-K_{21}}=\frac{T_2-T_{3o}}{T_2-T_1} .
+\end{equation}
+El resultado no depende de $K_v$, $c$, $A$ ni $F_{3o}$. El acople diagonal es preferible cuando $\lambda_{11}>0{,}5$, es decir,
+\begin{equation}
+T_1<T_{3o}<\frac{T_1+T_2}{2}\;\Rightarrow\; 30\,^\circ\text{C}<T_{3o}<45\,^\circ\text{C}.
+\end{equation}
+En otras palabras, cada fluido debe controlar el nivel cuando es el que más caudal aporta, y el fluido minoritario debe controlar la temperatura (Fig.~\ref{fig:lam}). Con $T_{3o}=55\,^\circ$C predomina el fluido caliente ($F_{2o}=5/6$), así que este controla $H$.
+
+\begin{figure}[!t]\centering
+\includegraphics[width=\columnwidth]{figs/cp7_lambda_T3o.pdf}
+\caption{Ganancia relativa en función de la temperatura de operación.}
+\label{fig:lam}
+\end{figure}
+
+%======================================================================
+\section{CP8.1: Planta $2\times2$ de primer orden}
+\begin{equation}
+\mathbf{G}(s)=\frac{1}{s+1}\begin{bmatrix}5&4\\4&3\end{bmatrix},\qquad
+\begin{bmatrix}Y_1\\Y_2\end{bmatrix}=\mathbf{G}\begin{bmatrix}U_1\\U_2\end{bmatrix}.
+\end{equation}
+
+\subsection{Acoplamiento según Bristol (inciso a)}
+$\det\mathbf{K}=15-16=-1$, por lo que $\lambda_{11}=15/(-1)=-15$ y
+\begin{equation}
+\boldsymbol{\Lambda}=\begin{bmatrix}-15&16\\16&-15\end{bmatrix}.
+\end{equation}
+El acople $U_1\to Y_1$, $U_2\to Y_2$ queda descartado porque $\lambda<0$. Bristol sugiere \textbf{$U_2\to Y_1$, $U_1\to Y_2$}. Aun así, $\lambda=16\gg1$ indica que la planta está casi singular ($\mathrm{cond}(\mathbf{K})=66$) y que la interacción es severa: al cerrar el otro lazo, la ganancia efectiva cae a $1/16$.
+
+\subsection{Acople contrario a Bristol (inciso b)}
+Por cancelación de polos: $C_1=0{,}4\,(s+1)/s$ para $Y_1\leftarrow U_1$ y $C_2=0{,}667\,(s+1)/s$ para $Y_2\leftarrow U_2$. \emph{Sin interacción} cada salida es $1/(0{,}5s+1)$: $y(0{,}5)=0{,}632$, $t_s=1{,}96$\,s, sin sobrepaso y con error nulo, de modo que se cumple el diseño (Fig.~\ref{fig:8b}). \emph{Con interacción}:
+\begin{align}
+\frac{Y_1}{R_1}&=\frac{Y_2}{R_2}=\frac{2s-0{,}267}{s^2+4s-0{,}267},\\
+\frac{Y_2}{R_1}&=\frac{1{,}6\,s}{s^2+4s-0{,}267},\quad \frac{Y_1}{R_2}=\frac{2{,}667\,s}{s^2+4s-0{,}267},
+\end{align}
+con polos en $-4{,}066$ y $\mathbf{+0{,}066}$. El sistema es \textbf{inestable}: el término independiente del polinomio característico es negativo. Con el otro lazo cerrado, la ganancia efectiva de $U_1\to Y_1$ es $K_{11}/\lambda_{11}=-1/3$. El cambio de signo convierte la realimentación en positiva, así que las salidas divergen lentamente ($\tau\approx15$\,s). Ya no se cumplen los requerimientos.
+
+\begin{figure}[!t]\centering
+\includegraphics[width=\columnwidth]{figs/cp8_b.pdf}
+\caption{CP8.1 b) Acople contrario a Bristol: sin interacción vs.\ con interacción (inestable).}
+\label{fig:8b}
+\end{figure}
+
+\subsection{Acople de Bristol (inciso c)}
+$C_1=0{,}5\,(s+1)/s$ para $Y_1\leftarrow U_2$ y $C_2=0{,}5\,(s+1)/s$ para $Y_2\leftarrow U_1$. Sin interacción se cumple el diseño ($\tau=0{,}5$\,s). Con interacción:
+\begin{align}
+\frac{Y_1}{R_1}&=\frac{Y_2}{R_2}=\frac{2s+0{,}25}{s^2+4s+0{,}25},\\
+\frac{Y_2}{R_1}&=\frac{1{,}5\,s}{s^2+4s+0{,}25},\quad \frac{Y_1}{R_2}=\frac{2{,}5\,s}{s^2+4s+0{,}25},
+\end{align}
+con polos en $-3{,}94$ y $-0{,}0635$. El sistema es \textbf{estable} y el error estacionario es nulo, pero el modo lento ($\tau\approx15{,}7$\,s) hace que $Y_1$ quede en 0,98 a los 50\,s, y $Y_2$ llega a desviarse 0,36 por el escalón en $r_1$ (Fig.~\ref{fig:8c}). No se cumple la respuesta de primer orden con $\tau=0{,}5$\,s. La interacción reduce la ganancia efectiva a $4/16=0{,}25$ y el lazo queda 16 veces más lento en una de sus direcciones.
+
+\begin{figure}[!t]\centering
+\includegraphics[width=\columnwidth]{figs/cp8_c.pdf}
+\caption{CP8.1 c) Acople de Bristol: sin interacción vs.\ con interacción.}
+\label{fig:8c}
+\end{figure}
+
+\subsection{Desacopladores (inciso d)}
+Con la planta ordenada por lazos $\mathbf{P}=\frac{1}{s+1}\left[\begin{smallmatrix}4&5\\3&4\end{smallmatrix}\right]$:
+\begin{equation}
+D_{12}=-\tfrac{5}{4},\qquad D_{21}=-\tfrac{3}{4},\qquad G_{11}=G_{22}=\frac{0{,}25}{s+1}.
+\end{equation}
+La interacción desaparece, pero con los controladores de c) queda $L=1/(8s)$, es decir, $T(s)=1/(8s+1)$ con $\tau=8$\,s y $t_s=31$\,s (Fig.~\ref{fig:8de}). \textbf{No se cumplen} los requerimientos, porque el controlador fue diseñado para una ganancia de 4 y la planta desacoplada tiene ganancia $4/\lambda=0{,}25$.
+
+\subsection{Rediseño con desacopladores (inciso e)}
+Los controladores ven $G_{ii}=0{,}25/(s+1)$, por lo que
+\begin{equation}
+C_1=C_2=\frac{s+1}{0{,}25\cdot0{,}5\,s}=8\,\frac{s+1}{s}.
+\end{equation}
+Con desacopladores y planta interactuante cada salida responde como $1/(0{,}5s+1)$, sin efecto cruzado. Se verificó $y_1(0{,}5)=0{,}6321=1-e^{-1}$, $t_s=1{,}96$\,s y error nulo, así que se cumplen los requisitos (Fig.~\ref{fig:8de}). El costo es un mando 16 veces mayor ($K_p=8$), consecuencia del mal condicionamiento de la planta.
+
+\begin{figure}[!t]\centering
+\includegraphics[width=\columnwidth]{figs/cp8_de.pdf}
+\caption{CP8.1 d--e) Acople de Bristol con desacopladores: controladores de c) vs.\ rediseñados.}
+\label{fig:8de}
+\end{figure}
+
+\begin{table}[!t]\centering
+\caption{Resumen CP8.1 (escalón en $r_1$ en $t=0$ y en $r_2$ en $t=50$\,s)}
+\label{tab:cp8}
+\footnotesize
+\begin{tabular}{@{}llll@{}}
+\toprule
+Caso & Polos LC & $t_s$ [s] & ¿Cumple?\\
+\midrule
+b) sin interacción & $-2,\,-2$ & 1,96 & Sí\\
+b) con interacción & $-4{,}07,\;+0{,}066$ & -- & No (inestable)\\
+c) sin interacción & $-2,\,-2$ & 1,96 & Sí\\
+c) con interacción & $-3{,}94,\;-0{,}064$ & $>50$ & No (lento)\\
+d) desacop.\ + $C$ de c) & $-0{,}125,\,-0{,}125$ & 31,3 & No\\
+e) desacop.\ + $C$ rediseñ. & $-2,\,-2$ & 1,96 & Sí\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%======================================================================
+\section{Conclusiones}
+\begin{itemize}
+\item El RGA de Bristol, calculado solo con $\mathbf{H}(0)$, predijo correctamente el comportamiento con interacción. Si $\lambda>0{,}5$ (CP7.3, $\lambda=0{,}83$), el sistema sigue estable aunque pierde desempeño. Si $0<\lambda<0{,}5$ (CP7.3, $\lambda=0{,}17$) la ganancia efectiva se multiplica por $1/\lambda$ y el lazo puede desestabilizarse. Si $\lambda<0$ (CP8.1) la ganancia cambia de signo y el lazo con integrador se vuelve inestable.
+\item Los desacopladores ideales eliminan la interacción, pero multiplican por $1/\lambda_{ii}$ la ganancia que ve cada controlador. Por eso hay que rediseñar los controladores sobre la planta desacoplada. Una vez hecho, se cumplen todas las especificaciones ($M_p\le4\%$ en CP7.3; primer orden con $\tau=0{,}5$\,s en CP8.1).
+\item Con desacoplamiento ideal, ambos acoples llevan al mismo compensador multivariable. El de Bristol es preferible por integridad: necesita desacopladores más pequeños y sigue siendo estable si estos fallan.
+\item En el tanque de mezcla, el acople óptimo depende del punto de operación: el fluido que más caudal aporta debe controlar el nivel. El acople $F_1\to H$ conviene si $30<T_{3o}<45\,^\circ$C.
+\item Las simulaciones LTI y Simulink coinciden. Los scripts reproducen todos los valores de este informe.
+\end{itemize}
+
+\begin{thebibliography}{9}
+\bibitem{bristol66} E.~H. Bristol, ``On a new measure of interaction for multivariable process control,'' \emph{IEEE Trans. Autom. Control}, vol.~11, no.~1, pp.~133--134, 1966.
+\bibitem{seborg} D.~E. Seborg, T.~F. Edgar, D.~A. Mellichamp y F.~J. Doyle, \emph{Process Dynamics and Control}, 4.\textsuperscript{a} ed. Hoboken, NJ: Wiley, 2016, cap.~18.
+\bibitem{ogunnaike} B.~A. Ogunnaike y W.~H. Ray, \emph{Process Dynamics, Modeling, and Control}. New York: Oxford Univ. Press, 1994.
+\bibitem{smith} C.~A. Smith y A.~B. Corripio, \emph{Principles and Practice of Automatic Process Control}, 3.\textsuperscript{a} ed. Wiley, 2005.
+\end{thebibliography}
+
+%======================================================================
+\onecolumn
+\appendices
+\section{Archivos entregados y forma de uso}\label{ap:arch}
+\begin{center}\footnotesize
+\begin{tabular}{@{}ll@{}}
+\toprule
+Archivo & Función\\
+\midrule
+\texttt{CP7\_3.m} & Script principal CP7.3 (incisos a--s y pregunta final).\\
+\texttt{CP8\_1.m} & Script principal CP8.1 (incisos a--e).\\
+\texttt{construir\_modelos.m} & Genera por código los modelos Simulink listados abajo.\\
+\texttt{CP7\_3\_planta\_tanque.slx} & Diagrama en bloques de la planta del tanque (inciso a/b).\\
+\texttt{CP7\_3\_lazo\_MIMO.slx}, \texttt{CP8\_1\_lazo\_MIMO.slx} & Lazo MIMO con PI, desacopladores e interacción conmutable (Fig.~\ref{fig:lazo}).\\
+\texttt{bristol.m} & RGA: \texttt{K.*inv(K).'}.\\
+\texttt{desacopladores.m} & $D_{12}$, $D_{21}$ y planta desacoplada $G_{11}$, $G_{22}$.\\
+\texttt{pi\_cancelacion.m}, \texttt{pi\_primer\_orden.m} & Diseño de los PI.\\
+\texttt{lazo\_mimo\_lti.m}, \texttt{simular\_caso.m}, \texttt{sim\_lazo\_mimo.m} & Simulación LTI y Simulink de cada caso.\\
+\texttt{metricas.m}, \texttt{imprimir\_metricas.m}, \texttt{graficar\_caso.m} & Índices de desempeño y gráficos.\\
+\bottomrule
+\end{tabular}
+\end{center}
+\noindent\textbf{Uso:} copiar la carpeta \texttt{matlab/}, abrirla en MATLAB y ejecutar \texttt{construir\_modelos} (solo la primera vez) y luego \texttt{CP7\_3} y \texttt{CP8\_1}. Los scripts muestran en consola los controladores, desacopladores, FT, polos e índices, y guardan las figuras en \texttt{matlab/figuras/}. Después de ejecutar un script, el modelo \texttt{*\_lazo\_MIMO.slx} queda cargado con el último caso simulado y puede correrse con \emph{Run}. Requiere Control System Toolbox; si no hay Simulink, los scripts usan solo la simulación LTI.
+
+\section{Listado de los scripts principales}
+\lstinputlisting[title={CP7\_3.m}]{../matlab/CP7_3.m}
+\lstinputlisting[title={CP8\_1.m}]{../matlab/CP8_1.m}
+\lstinputlisting[title={Funciones auxiliares de diseño}]{../matlab/pi_cancelacion.m}
+\lstinputlisting{../matlab/pi_primer_orden.m}
+\lstinputlisting{../matlab/desacopladores.m}
+\lstinputlisting{../matlab/lazo_mimo_lti.m}
+
+\end{document}

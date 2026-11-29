@@ -1,0 +1,27 @@
+# CP7.3 y CP8.1 — Control de sistemas MIMO (Bristol y desacopladores)
+
+## Contenido
+| Carpeta / archivo | Descripción |
+|---|---|
+| `informe/informe_CP7_CP8.pdf` | Informe en formato IEEE (fuente LaTeX: `informe_CP7_CP8.tex`) |
+| `matlab/CP7_3.m` | Script del ejercicio CP7.3 (incisos a–s y pregunta final) |
+| `matlab/CP8_1.m` | Script del ejercicio CP8.1 (incisos a–e) |
+| `matlab/construir_modelos.m` | Genera los modelos Simulink `.slx` por código |
+| `matlab/*.m` (resto) | Funciones auxiliares: RGA, diseño PI, desacopladores, simulación, métricas, gráficos |
+| `informe/python/` | Scripts Python (python-control) que replican los cálculos y generan las figuras del PDF |
+
+## Uso en MATLAB
+1. Abrir la carpeta `matlab/` en MATLAB.
+2. Ejecutar una vez `construir_modelos`, que crea:
+   - `CP7_3_planta_tanque.slx`: diagrama en bloques de la planta del tanque (inciso a).
+   - `CP7_3_lazo_MIMO.slx` y `CP8_1_lazo_MIMO.slx`: lazo MIMO 2x2 con PI, desacopladores e interacción conmutable (`kint`).
+3. Ejecutar `CP7_3` y `CP8_1`. Cada script:
+   - muestra en consola las ganancias, Λ, controladores, desacopladores, FT en lazo cerrado, polos e índices (Mp, ts, acople);
+   - simula cada caso con LTI (`lsim`) y con Simulink, superpone ambas respuestas y reporta la diferencia máxima entre ellas;
+   - guarda las figuras en `matlab/figuras/`.
+
+Requiere Control System Toolbox. Sin Simulink, los scripts usan solo la simulación LTI. La parte LTI también corre en GNU Octave con el paquete `control`.
+
+## Resultados principales
+- **CP7.3**: Λ = [1/6 5/6; 5/6 1/6], por lo que el acople es M2→H y M1→T3 (el lazo de T3 es de acción inversa y lleva Kp < 0). Con interacción, Mp sube de 2,84 % a 10,5 %. Los desacopladores (D12 = −1, D21 = 0,2) eliminan la interacción y los PI rediseñados recuperan Mp = 2,84 %. Con el acople contrario, el sistema con interacción es inestable (polos 0,279 ± j1,554). El acople F1→H es el adecuado si 30 < T3o < 45 °C.
+- **CP8.1**: Λ = [−15 16; 16 −15], por lo que el acople es U2→Y1 y U1→Y2. Con el acople contrario, el sistema con interacción es inestable (polo +0,066). Con el de Bristol es estable pero lento (polo −0,064). Con desacopladores (D12 = −5/4, D21 = −3/4) la planta vista por cada controlador es 0,25/(s+1), y el PI rediseñado C = 8(s+1)/s logra τ = 0,5 s.
