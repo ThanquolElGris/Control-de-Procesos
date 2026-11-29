@@ -2,6 +2,7 @@
 %  Salidas: H (nivel) y T3 (temperatura).  Mandos: M1 (fluido T1) y M2 (fluido T2)
 %  Unidades: m, m^3/min, grados C, V. TIEMPO EN MINUTOS (Tv = 30 s = 0.5 min).
 %
+%  Controladores: modulo optimo (metodo de la Conf. 3).
 %  Requiere: Control System Toolbox. Simulink es opcional: si esta disponible
 %  se construyen/simulan los modelos .slx y se superponen con la simulacion LTI.
 clear; clc; close all;
@@ -54,14 +55,20 @@ fprintf('c) Lambda =\n'); disp(Lambda)
 %% d) Controladores para el acople de Bristol (FT directas)
 % Orden por lazos: lazo 1 = H <- M2 (P11 = H12), lazo 2 = T3 <- M1 (P22 = H21)
 PB = [H12 H11; H22 H21];
-zeta = 0.75;                                   % Mp = 2.84 % < 4 %
-Mp_teo = 100*exp(-pi*zeta/sqrt(1 - zeta^2));
-[C1B, Kp1B, Ti1B] = pi_cancelacion(Kv/c,               A/c,      Tv, zeta);
-[C2B, Kp2B, Ti2B] = pi_cancelacion((T1-T3o)*Kv/F3o,    A*ho/F3o, Tv, zeta);
-fprintf('d) zeta=%.2f -> Mp teorico=%.2f %%\n   C_H : Kp=%.4f Ti=%.2f min\n   C_T3: Kp=%.4f Ti=%.2f min\n', ...
-    zeta, Mp_teo, Kp1B, Ti1B, Kp2B, Ti2B);
+% Modulo optimo (Conf. 3): Ti = T1 (polo lento), Kc = T1/(2 K Tu), Tu = Tv = 0.5 min
+% -> lazo cerrado 1/(2Tu^2 s^2 + 2Tu s + 1) = 2/(s^2 + 2s + 2): zeta = 0.707, Mp = 4.32 %
+[C1B, Kp1B, Ti1B] = pi_modulo_optimo(PB(1,1));
+[C2B, Kp2B, Ti2B] = pi_modulo_optimo(PB(2,2));
+fprintf('d) Modulo optimo:\n   C_H : Kc=%.4f Ti=%.2f min\n   C_T3: Kc=%.4f Ti=%.2f min\n', ...
+    Kp1B, Ti1B, Kp2B, Ti2B);
+S = info_escalon(feedback(C1B*PB(1,1), 1));
+fprintf('   Lazo directo: Mp = %.2f %%, ts(2%%) = %.2f min\n', S.Overshoot, S.SettlingTime);
+% Lectura estricta del "4 %": basta multiplicar Kc por 1/(2*0.72^2) = 0.9645 (zeta = 0.72)
+fz = 1/(2*0.72^2);
+S = info_escalon(feedback(fz*C1B*PB(1,1), 1));
+fprintf('   (Kc x %.4f -> Mp = %.2f %%, ts = %.2f min)\n', fz, S.Overshoot, S.SettlingTime);
 
-Tfin = 30;  t2 = 15;                           % r_H en t=0, r_T3 en t=15 min
+Tfin = 40;  t2 = 20;                           % r_H en t=0, r_T3 en t=20 min
 ylabs = {'H [m]', 'T_3 [°C]'};
 
 %% e) Sin interaccion   y   f) con interaccion
@@ -89,8 +96,8 @@ imprimir_metricas('h) Bristol, desacoplado, C de d)', rBd.m);
 disp('i) Planta desacoplada:'); zpk(G11B), zpk(G22B)
 
 %% j) Rediseno sobre la planta desacoplada
-[C1Br, Kp1Br, Ti1Br] = pi_cancelacion(dcgain(G11B), A/c,      Tv, zeta);
-[C2Br, Kp2Br, Ti2Br] = pi_cancelacion(dcgain(G22B), A*ho/F3o, Tv, zeta);
+[C1Br, Kp1Br, Ti1Br] = pi_modulo_optimo(G11B);
+[C2Br, Kp2Br, Ti2Br] = pi_modulo_optimo(G22B);
 fprintf('j) C_H : Kp=%.4f Ti=%.2f |  C_T3: Kp=%.4f Ti=%.2f\n', Kp1Br, Ti1Br, Kp2Br, Ti2Br);
 
 %% k) Desempeno con desacopladores y controladores redisenados
@@ -104,8 +111,8 @@ graficar_caso({rBd, rBdr}, {'Desacop. + C de d)', 'Desacop. + C redisenado'}, {'
 PN = [H11 H12; H21 H22];
 
 %% l) Controladores para las FT directas
-[C1N, Kp1N, Ti1N] = pi_cancelacion(Kv/c,            A/c,      Tv, zeta);
-[C2N, Kp2N, Ti2N] = pi_cancelacion((T2-T3o)*Kv/F3o, A*ho/F3o, Tv, zeta);
+[C1N, Kp1N, Ti1N] = pi_modulo_optimo(PN(1,1));
+[C2N, Kp2N, Ti2N] = pi_modulo_optimo(PN(2,2));
 fprintf('l) C_H : Kp=%.4f Ti=%.2f |  C_T3: Kp=%.4f Ti=%.2f\n', Kp1N, Ti1N, Kp2N, Ti2N);
 
 %% m) Sin interaccion   y   n) con interaccion
@@ -124,6 +131,12 @@ disp('o) Y(s)/R(s) con interaccion (acople no Bristol):'); zpk(TyrN)
 pN = pole(minreal(ss(rN1.Tyr), 1e-6));
 fprintf('   Polos: '); fprintf('%s  ', num2str(pN.', 4)); fprintf('\n');
 fprintf('   Estable: %d\n', all(real(pN) < 0));
+% Con ambos lazos por modulo optimo, C_i*P_ii = 1/(s(0.5s+1)) y la ec. caracteristica
+%   (1+C1P11)(1+C2P22) - C1C2P12P21 = 0  se reduce a  s^4 + 4s^3 + 8s^2 + 8s + 4/lambda = 0
+% Routh: estable  <=>  4/lambda < 12  <=>  lambda > 1/3
+for lam = [Lambda(1,2) Lambda(1,1)]
+    fprintf('   lambda = %.4f: raices de s^4+4s^3+8s^2+8s+4/lambda = %s\n', lam, mat2str(roots([1 4 8 8 4/lam]).', 4));
+end
 
 %% p) Desacopladores + controladores de l)
 [D12N, D21N, G11N, G22N] = desacopladores(PN);
@@ -135,8 +148,8 @@ imprimir_metricas('p) No Bristol, desacoplado, C de l)', rNd.m);
 disp('q) Planta desacoplada:'); zpk(G11N), zpk(G22N)
 
 %% r) Rediseno
-[C1Nr, Kp1Nr, Ti1Nr] = pi_cancelacion(dcgain(G11N), A/c,      Tv, zeta);
-[C2Nr, Kp2Nr, Ti2Nr] = pi_cancelacion(dcgain(G22N), A*ho/F3o, Tv, zeta);
+[C1Nr, Kp1Nr, Ti1Nr] = pi_modulo_optimo(G11N);
+[C2Nr, Kp2Nr, Ti2Nr] = pi_modulo_optimo(G22N);
 fprintf('r) C_H : Kp=%.4f Ti=%.2f |  C_T3: Kp=%.4f Ti=%.2f\n', Kp1Nr, Ti1Nr, Kp2Nr, Ti2Nr);
 
 %% s) Desempeno y comparacion con el acople de Bristol

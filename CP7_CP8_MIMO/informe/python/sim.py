@@ -42,9 +42,9 @@ import os; os.makedirs('figs',exist_ok=True)
 # ================= CP7 =================
 Gv=0.1/(0.5*s+1); H11=Gv/(s+0.5); H12=H11
 H21=-2.5/((0.5*s+1)*(s+1)); H22=0.5/((0.5*s+1)*(s+1))
-z=0.75; Kl=1/(4*z**2*0.5)
+z=1/np.sqrt(2); Kl=1/(4*z**2*0.5)  # modulo optimo: KL = 1/(2 Tu) = 1
 def PI(K0,Ti): Kp=Kl*Ti/K0; return Kp,Kp*(Ti*s+1)/(Ti*s)
-T,t2=30,15
+T,t2=40,20
 # Bristol: loop1 H<-m2, loop2 T3<-m1
 P=[[H12,H11],[H22,H21]]
 Kp1,C1=PI(0.2,2); Kp2,C2=PI(-2.5,1)
@@ -74,7 +74,8 @@ outn={k:run(v,T,t2) for k,v in casesn.items()}
 for k in outn: R[k]=metrics(outn[k][0],outn[k][2],t2)
 R['7N_gains']=dict(Kp1=Kp1n,Kp2=Kp2n,Kp1r=Kp1nr,Kp2r=Kp2nr,D12=D12n,D21=D21n)
 fig('cp7_nob_m',[('Sin interacción',outn['7N_noint'],'b-')],t2,yl,'min')
-fig('cp7_nob_n',[('Con interacción',outn['7N_int'],'r-')],t2,yl,'min')
+tn,rn,yn=outn['7N_int']; mk=tn<=t2
+fig('cp7_nob_n',[('Con interacción (inestable)',(tn[mk],rn[:,mk],yn[:,mk]),'r-')],t2,yl,'min')
 fig('cp7_nob_ps',[('Desacop. + $C$ orig. (p)',outn['7N_dec'],'r--'),('Desacop. + $C$ rediseñ. (s)',outn['7N_decr'],'b-')],t2,yl,'min')
 f,ax=plt.subplots(2,1,figsize=(3.5,3.2),sharex=True)
 for k,lab,st in [('7B_decr','Bristol ($m_2\\to H$, $m_1\\to T_3$)','b-'),('7N_decr','No Bristol ($m_1\\to H$, $m_2\\to T_3$)','r--')]:

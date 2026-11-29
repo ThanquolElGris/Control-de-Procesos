@@ -21,7 +21,7 @@ R=sp.Rational
 Gv=R(1,10)/(R(1,2)*s+1)
 H11=Gv/(s+R(1,2)); H12=H11
 H21=-R(5,2)/((R(1,2)*s+1)*(s+1)); H22=R(1,2)/((R(1,2)*s+1)*(s+1))
-z=R(3,4); Kl=1/(4*z**2*R(1,2))
+z=1/sp.sqrt(2); Kl=1/(4*z**2*R(1,2))
 print('Kl',Kl)
 def PI(K0,Ti,Kl): Kp=Kl*Ti/K0; return Kp,Kp*(Ti*s+1)/(Ti*s)
 Kp1,C1=PI(R(1,5),2,Kl); Kp2,C2=PI(-R(5,2),1,Kl)

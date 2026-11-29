@@ -38,7 +38,7 @@ Noviembre de 2026}}
 \maketitle
 
 \begin{abstract}
-Se desarrollan los ejercicios CP7.3 (tanque de mezcla con salidas nivel y temperatura) y CP8.1 (planta $2\times2$ de primer orden) del curso de Control de Procesos. Para cada planta se obtiene el modelo en ganancias estáticas, se determina el mejor acoplamiento mediante el arreglo de ganancias relativas (RGA) de Bristol, se diseñan controladores PI descentralizados por cancelación de polos y se evalúa su desempeño sin interacción, con interacción y con desacopladores ideales. Se comparan los acoples sugerido y contrario al de Bristol. Se muestra que el acople contrario conduce a inestabilidad en lazo cerrado en ambos ejercicios, que los desacopladores eliminan la interacción pero modifican la ganancia de la planta vista por cada controlador (en un factor $1/\lambda$), y que es necesario redimensionar los controladores para recuperar las especificaciones. Todos los resultados se validan con scripts de MATLAB y modelos de Simulink que se entregan junto con este informe.
+Se desarrollan los ejercicios CP7.3 (tanque de mezcla con salidas nivel y temperatura) y CP8.1 (planta $2\times2$ de primer orden) del curso de Control de Procesos. Para cada planta se obtiene el modelo en ganancias estáticas, se determina el mejor acoplamiento mediante el arreglo de ganancias relativas (RGA) de Bristol, se diseñan controladores PI descentralizados (por módulo óptimo en CP7.3 y por cancelación de polos con respuesta de primer orden en CP8.1, según el método del curso) y se evalúa su desempeño sin interacción, con interacción y con desacopladores ideales. Se comparan los acoples sugerido y contrario al de Bristol. Se muestra que el acople contrario conduce a inestabilidad en lazo cerrado en ambos ejercicios, que los desacopladores eliminan la interacción pero modifican la ganancia de la planta vista por cada controlador (en un factor $1/\lambda$), y que es necesario redimensionar los controladores para recuperar las especificaciones. Todos los resultados se validan con scripts de MATLAB y modelos de Simulink que se entregan junto con este informe.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -70,12 +70,13 @@ G_{11}&=P_{11}-\frac{P_{12}P_{21}}{P_{22}}, & G_{22}&=P_{22}-\frac{P_{21}P_{12}}
 \end{align}
 En estado estable, $G_{ii}(0)=P_{ii}(0)/\lambda_{ii}$. Es decir, el desacoplador multiplica por $1/\lambda$ la ganancia que ve cada controlador.
 
-\subsection{Diseño PI por cancelación de polos}
-\emph{CP7.3.} Las FT directas son de la forma $K_0/[(\tau_v s+1)(\tau s+1)]$. Con $C(s)=K_p(T_i s+1)/(T_i s)$ y $T_i=\tau$ (se cancela el polo lento) queda $L(s)=K_L/[s(\tau_v s+1)]$ con $K_L=K_pK_0/T_i$, y la ecuación característica es
-\begin{equation}
-s^2+\frac{1}{\tau_v}s+\frac{K_L}{\tau_v}=0\;\Rightarrow\;\zeta=\frac{1}{2\sqrt{K_L\tau_v}},\quad K_L=\frac{1}{4\zeta^2\tau_v}.
-\end{equation}
-Para $M_p\le4\%$ se necesita $\zeta\ge0{,}716$. Se elige $\zeta=0{,}75$, que da $M_p=2{,}84\%$. La acción integral asegura error estacionario nulo.
+\subsection{Diseño de los controladores}
+\emph{CP7.3: módulo óptimo (método del curso, Conf.~3).} Las FT directas son de la forma $K/[(T_1 s+1)(T_u s+1)]$, con $T_u$ la menor constante de tiempo (aquí $T_u=T_v=0{,}5$\,min). El PI $C(s)=K_c(T_i s+1)/(T_i s)$ cancela el polo lento ($T_i=T_1$) y su ganancia se fija en
+\begin{gather}
+K_c=\frac{T_1}{2KT_u}\;\Rightarrow\; L(s)=\frac{1}{2T_us(T_us+1)},\label{eq:mo}\\
+T(s)=\frac{1}{2T_u^2s^2+2T_us+1}.\nonumber
+\end{gather}
+Esto da $\zeta=1/\sqrt2=0{,}707$, $M_p=4{,}32\%$ y $t_s\approx8T_u$. El módulo óptimo corresponde al criterio del ``4\% de sobrepaso'' del curso. Si se exige estrictamente $M_p\le4\%$, basta multiplicar $K_c$ por $1/(2\cdot0{,}72^2)=0{,}9645$ ($\zeta=0{,}72$), lo que da $M_p=3{,}84\%$ y prácticamente el mismo tiempo de establecimiento. La acción integral asegura error estacionario nulo, y el signo de $K_c$ sigue al de $K$.
 
 \emph{CP8.1.} Para $K_0/(\tau s+1)$ se usa $C(s)=(\tau s+1)/(K_0\tau_c s)$, de modo que $L=1/(\tau_c s)$ y $T(s)=1/(\tau_c s+1)$, con $\tau_c=0{,}5$\,s.
 
@@ -176,14 +177,14 @@ Las unidades son m/V y $^\circ$C/V. El modelo Simulink de la planta, con escalon
 El acople recomendado es el antidiagonal: \textbf{$M_2\to H$} y \textbf{$M_1\to T_3$} ($\lambda=0{,}833$). Al cerrar el otro lazo, la ganancia efectiva aumenta en $1/0{,}833=1{,}2$, una interacción moderada. El lazo $M_1\to T_3$ tiene ganancia negativa ($K_{21}=-2{,}5$): abrir la válvula de agua fría baja $T_3$, así que el proceso es de \emph{acción inversa}. Su controlador debe tener $K_p<0$, lo que en terminología industrial es un controlador de acción \emph{directa}. Esto no perjudica el control mientras el signo esté bien elegido. Si se usara $K_p>0$, la realimentación sería positiva y el lazo sería inestable. En la práctica hay que configurar la acción del controlador y revisarla al pasar a automático.
 
 \subsection{Diseño de controladores, acople de Bristol (inciso d)}
-Lazo 1 ($H\leftarrow M_2$): $K_0=0{,}2$, $\tau=A/c=2$\,min. Lazo 2 ($T_3\leftarrow M_1$): $K_0=-2{,}5$, $\tau=Ah_o/F_{3o}=1$\,min. Con $\zeta=0{,}75$ y $K_L=0{,}889$:
+Lazo 1 ($H\leftarrow M_2$): $K=0{,}2$, $T_1=A/c=2$\,min. Lazo 2 ($T_3\leftarrow M_1$): $K=-2{,}5$, $T_1=Ah_o/F_{3o}=1$\,min. En ambos $T_u=0{,}5$\,min. Por módulo óptimo (\ref{eq:mo}):
 \begin{align}
-C_H(s)&=8{,}889\,\frac{2s+1}{2s}, & C_{T_3}(s)&=-0{,}3556\,\frac{s+1}{s}.
+C_H(s)&=10\,\frac{2s+1}{2s}, & C_{T_3}(s)&=-0{,}4\,\frac{s+1}{s},
 \end{align}
-Cada lazo nominal queda $T(s)=1{,}778/(s^2+2s+1{,}778)$, con $\omega_n=1{,}33$\,rad/min, $M_p=2{,}84\%$ y $t_s\approx4{,}3$\,min.
+es decir, $K_c=10$, $T_i=2$\,min y $K_c=-0{,}4$, $T_i=1$\,min. Cada lazo nominal queda $T(s)=2/(s^2+2s+2)$, con polos en $-1\pm j1$, $M_p=4{,}32\%$ y $t_s=4{,}2$\,min.
 
 \subsection{Desempeño sin y con interacción (incisos e y f)}
-La Fig.~\ref{fig:7ef} y la Tabla~\ref{tab:cp7} resumen los resultados. Sin interacción ($k=0$) se cumplen las especificaciones: $M_p=2{,}84\%$ y error nulo. Con la interacción de la planta el sistema sigue estable y con error estacionario nulo, gracias a la acción integral de ambos lazos. Sin embargo, el sobrepaso sube a $10{,}5\%$ en ambas salidas, por encima del 4\% pedido. Además, el escalón de nivel desvía $T_3$ hasta $1{,}9\,^\circ$C: el lazo de nivel abre la válvula de fluido caliente ($M_2$), lo que eleva $T_3$ hasta que el lazo de temperatura lo compensa abriendo $M_1$.
+La Fig.~\ref{fig:7ef} y la Tabla~\ref{tab:cp7} resumen los resultados. Sin interacción ($k=0$) se cumplen las especificaciones del diseño: $M_p=4{,}32\%$ y error nulo. Con la interacción de la planta el sistema sigue estable y con error estacionario nulo, gracias a la acción integral de ambos lazos. Sin embargo, el sobrepaso sube a $12{,}5\%$ en ambas salidas, por encima del 4\% pedido, y $t_s$ aumenta a $6{,}2$\,min. Además, el escalón de nivel desvía $T_3$ hasta $1{,}97\,^\circ$C: el lazo de nivel abre la válvula de fluido caliente ($M_2$), lo que eleva $T_3$ hasta que el lazo de temperatura lo compensa abriendo $M_1$.
 
 \begin{figure}[!t]\centering
 \includegraphics[width=\columnwidth]{figs/cp7_bristol_ef.pdf}
@@ -192,24 +193,31 @@ La Fig.~\ref{fig:7ef} y la Tabla~\ref{tab:cp7} resumen los resultados. Sin inter
 \end{figure}
 
 \subsection{FT en lazo cerrado con interacción (inciso g)}
-Con $\Delta(s)=s^4+4s^3+7{,}556s^2+7{,}111s+3{,}793$:
+Con $\Delta(s)=s^4+4s^3+8s^2+8s+4{,}8$:
 \begin{align}
-\frac{H}{R_H}&=\frac{T_3}{R_{T_3}}=\frac{1{,}778s^2+3{,}556s+3{,}793}{\Delta(s)},\\
-\frac{T_3}{R_H}&=\frac{8{,}889\,s(s+2)(s+0{,}5)}{(s+1)\,\Delta(s)},\\
-\frac{H}{R_{T_3}}&=\frac{-0{,}0711\,s(s+1)(s+2)}{(s+0{,}5)\,\Delta(s)} .
+\frac{H}{R_H}&=\frac{T_3}{R_{T_3}}=\frac{2(s^2+2s+2{,}4)}{\Delta(s)},\\
+\frac{T_3}{R_H}&=\frac{10\,s(s+2)(s+0{,}5)}{(s+1)\,\Delta(s)},\\
+\frac{H}{R_{T_3}}&=\frac{-0{,}08\,s(s+1)(s+2)}{(s+0{,}5)\,\Delta(s)} .
 \end{align}
-Polos: $-1{,}409\pm j0{,}972$, $-0{,}591\pm j0{,}972$, $-1$ y $-0{,}5$. Todos tienen parte real negativa, por lo que el sistema es \textbf{estable}. Los polos $-1$ y $-0{,}5$ son polos de la planta cancelados por los ceros de los PI, que reaparecen en los términos cruzados. El par $-0{,}591\pm j0{,}972$ tiene $\zeta=0{,}52$, lo que explica el sobrepaso de $\approx10\%$. Los términos cruzados tienen un cero en $s=0$, así que la interacción se anula en estado estable.
+Polos: $-1{,}413\pm j1{,}082$, $-0{,}587\pm j1{,}082$, $-1$ y $-0{,}5$. Todos tienen parte real negativa, por lo que el sistema es \textbf{estable}. Los polos $-1$ y $-0{,}5$ son polos de la planta cancelados por los ceros de los PI, que reaparecen en los términos cruzados. El par $-0{,}587\pm j1{,}082$ tiene $\zeta=0{,}48$, lo que explica el sobrepaso de $12{,}5\%$. Los términos cruzados tienen un cero en $s=0$, así que la interacción se anula en estado estable.
+
+\emph{Resultado general.} Con ambos lazos ajustados por módulo óptimo, $C_iP_{ii}=1/[s(0{,}5s+1)]$. La ecuación característica $(1+C_1P_{11})(1+C_2P_{22})-C_1C_2P_{12}P_{21}=0$, con $P_{12}P_{21}/(P_{11}P_{22})=1-1/\lambda$, se reduce a
+\begin{equation}
+s^4+4s^3+8s^2+8s+\frac{4}{\lambda}=0 ,
+\label{eq:caract}
+\end{equation}
+donde $\lambda$ es la ganancia relativa del acople usado. La columna de Routh es $1;\;4;\;6;\;(48-16/\lambda)/6;\;4/\lambda$, así que el lazo cerrado es estable si y solo si $0<4/\lambda<12$, es decir, $\boldsymbol{\lambda>1/3}$. Con el acople de Bristol, $\lambda=0{,}833$ y $4/\lambda=4{,}8$: estable.
 
 \subsection{Desacopladores y rediseño (incisos h, i, j, k)}
 Con la planta ordenada por lazos $\mathbf{P}=\left[\begin{smallmatrix}H_{12}&H_{11}\\H_{22}&H_{21}\end{smallmatrix}\right]$ y (\ref{eq:D}):
 \begin{equation}
 D_{12}=-\frac{H_{11}}{H_{12}}=-1,\qquad D_{21}=-\frac{H_{22}}{H_{21}}=0{,}2 .
 \end{equation}
-Las dinámicas se cancelan exactamente, así que los desacopladores son ganancias puras y realizables. \textbf{h)} Con los controladores de d) la interacción desaparece por completo (Fig.~\ref{fig:7hk}), pero $M_p=5{,}23\%>4\%$, porque la planta desacoplada tiene una ganancia 1,2 veces mayor. \textbf{i)} Por (\ref{eq:G}):
+Las dinámicas se cancelan exactamente, así que los desacopladores son ganancias puras y realizables. \textbf{h)} Con los controladores de d) la interacción desaparece por completo (Fig.~\ref{fig:7hk}), pero $M_p=7{,}03\%>4\%$ (polos en $-1\pm j1{,}183$), porque la planta desacoplada tiene una ganancia 1,2 veces mayor. \textbf{i)} Por (\ref{eq:G}):
 \begin{equation}
 G_{11}=\frac{0{,}12}{(0{,}5s+1)(s+0{,}5)},\qquad G_{22}=\frac{-3}{(0{,}5s+1)(s+1)} .
 \end{equation}
-\textbf{j)} Con el mismo método de diseño: $C_H=7{,}407\,(2s+1)/(2s)$ y $C_{T_3}=-0{,}2963\,(s+1)/s$. \textbf{k)} Con estos controladores se recupera exactamente la respuesta nominal: $M_p=2{,}84\%$, $t_s=4{,}3$\,min, sin interacción y con error nulo. Se cumplen todos los requerimientos.
+\textbf{j)} Por módulo óptimo sobre la planta desacoplada: $C_H=8{,}333\,(2s+1)/(2s)$ y $C_{T_3}=-0{,}3333\,(s+1)/s$. \textbf{k)} Con estos controladores se recupera exactamente la respuesta de diseño: $M_p=4{,}32\%$, $t_s=4{,}2$\,min, sin interacción y con error nulo. Se cumplen los requerimientos según el criterio del módulo óptimo.
 
 \begin{figure}[!t]\centering
 \includegraphics[width=\columnwidth]{figs/cp7_bristol_hk.pdf}
@@ -218,7 +226,7 @@ G_{11}=\frac{0{,}12}{(0{,}5s+1)(s+0{,}5)},\qquad G_{22}=\frac{-3}{(0{,}5s+1)(s+1
 \end{figure}
 
 \begin{table}[!t]\centering
-\caption{Índices de desempeño CP7.3 (escalón en $r_H$ en $t=0$ y en $r_{T_3}$ en $t=15$\,min; $|\Delta T_3|_{\max}$: desviación de $T_3$ por el escalón en $r_H$, en $^\circ$C)}
+\caption{Índices de desempeño CP7.3 (escalón en $r_H$ en $t=0$ y en $r_{T_3}$ en $t=20$\,min; $|\Delta T_3|_{\max}$: desviación de $T_3$ por el escalón en $r_H$, en $^\circ$C)}
 \label{tab:cp7}
 \footnotesize\setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}lrrrr@{}}
@@ -226,32 +234,32 @@ G_{11}=\frac{0{,}12}{(0{,}5s+1)(s+0{,}5)},\qquad G_{22}=\frac{-3}{(0{,}5s+1)(s+1
 Caso & $M_{p,H}$ [\%] & $M_{p,T_3}$ [\%] & $t_s$ [min] & $|\Delta T_3|_{\max}$\\
 \midrule
 \multicolumn{5}{@{}l}{\emph{Acople de Bristol ($M_2\to H$, $M_1\to T_3$)}}\\
-e) sin interacción & 2,84 & 2,84 & 4,3 & 0\\
-f) con interacción & 10,46 & 10,44 & 5,0 & 1,90\\
-h) desacop.\ + $C$ de d) & 5,23 & 5,23 & 4,1 & 0\\
-k) desacop.\ + $C$ rediseñ. & 2,84 & 2,84 & 4,3 & 0\\
+e) sin interacción & 4,32 & 4,32 & 4,2 & 0\\
+f) con interacción & 12,50 & 12,50 & 6,2 & 1,97\\
+h) desacop.\ + $C$ de d) & 7,03 & 7,03 & 3,9 & 0\\
+k) desacop.\ + $C$ rediseñ. & 4,32 & 4,32 & 4,2 & 0\\
 \midrule
 \multicolumn{5}{@{}l}{\emph{Acople contrario ($M_1\to H$, $M_2\to T_3$)}}\\
-m) sin interacción & 2,84 & 2,84 & 4,3 & 0\\
-n) con interacción & \multicolumn{4}{c}{inestable (polos $0{,}279\pm j1{,}554$)}\\
-p) desacop.\ + $C$ de l) & 36,4 & 36,4 & 3,4 & 0\\
-s) desacop.\ + $C$ rediseñ. & 2,84 & 2,84 & 4,3 & 0\\
+m) sin interacción & 4,32 & 4,32 & 4,2 & 0\\
+n) con interacción & \multicolumn{4}{c}{inestable (polos $0{,}338\pm j1{,}671$)}\\
+p) desacop.\ + $C$ de l) & 38,78 & 38,78 & 3,9 & 0\\
+s) desacop.\ + $C$ rediseñ. & 4,32 & 4,32 & 4,2 & 0\\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \subsection{Acople no sugerido por Bristol (incisos l a s)}
-\textbf{l)} Lazo 1 ($H\leftarrow M_1$): $K_0=0{,}2$, $\tau=2$, con $C_H=8{,}889\,(2s+1)/(2s)$. Lazo 2 ($T_3\leftarrow M_2$): $K_0=0{,}5$, $\tau=1$, con $C_{T_3}=1{,}778\,(s+1)/s$ (acción directa del proceso).
+\textbf{l)} Por módulo óptimo. Lazo 1 ($H\leftarrow M_1$): $K=0{,}2$, $T_1=2$, con $C_H=10\,(2s+1)/(2s)$. Lazo 2 ($T_3\leftarrow M_2$): $K=0{,}5$, $T_1=1$, con $C_{T_3}=2\,(s+1)/s$. En este lazo el proceso es de acción directa, así que $K_c>0$.
 
-\textbf{m)} Sin interacción la respuesta es idéntica a la de e): $M_p=2{,}84\%$, error nulo. Se cumplen los requerimientos (Fig.~\ref{fig:7mn}, arriba).
+\textbf{m)} Sin interacción la respuesta es idéntica a la de e): $M_p=4{,}32\%$, error nulo. Se cumplen los requerimientos (Fig.~\ref{fig:7mn}, arriba).
 
 \textbf{n, o)} Con interacción el sistema es \textbf{inestable} (Fig.~\ref{fig:7mn}, abajo): las salidas oscilan con amplitud creciente. Las FT en lazo cerrado son
 \begin{align}
-\frac{H}{R_H}&=\frac{T_3}{R_{T_3}}=\frac{1{,}778s^2+3{,}556s+18{,}96}{\Delta_N(s)},\\
-\frac{T_3}{R_H}&=\frac{-44{,}44\,s(s+2)(s+0{,}5)}{(s+1)\,\Delta_N(s)},\\
-\frac{H}{R_{T_3}}&=\frac{0{,}3556\,s(s+1)(s+2)}{(s+0{,}5)\,\Delta_N(s)},
+\frac{H}{R_H}&=\frac{T_3}{R_{T_3}}=\frac{2(s^2+2s+12)}{\Delta_N(s)},\\
+\frac{T_3}{R_H}&=\frac{-50\,s(s+2)(s+0{,}5)}{(s+1)\,\Delta_N(s)},\\
+\frac{H}{R_{T_3}}&=\frac{0{,}4\,s(s+1)(s+2)}{(s+0{,}5)\,\Delta_N(s)},
 \end{align}
-con $\Delta_N(s)=s^4+4s^3+7{,}556s^2+7{,}111s+18{,}96$. Sus raíces son $-2{,}279\pm j1{,}554$ y $\mathbf{+0{,}279\pm j1{,}554}$. El criterio de Routh confirma dos cambios de signo en la primera columna ($1;\;4;\;5{,}78;\;-6{,}01;\;18{,}96$). La causa es que $\lambda_{11}=1/6$: al cerrar el otro lazo la ganancia efectiva se multiplica por 6, y un lazo ajustado para $K_L=0{,}889$ pasa a $K_L\approx5{,}3$. Con la dinámica adicional de la interacción, eso basta para desestabilizar el sistema.
+con $\Delta_N(s)=s^4+4s^3+8s^2+8s+24$. Es la ecuación (\ref{eq:caract}) con $\lambda=1/6$. Sus raíces son $-2{,}338\pm j1{,}671$ y $\mathbf{+0{,}338\pm j1{,}671}$, más los polos cancelados $-1$ y $-0{,}5$. La columna de Routh, $1;\;4;\;6;\;-8;\;24$, tiene dos cambios de signo, lo que confirma dos polos en el semiplano derecho. La causa es que $\lambda_{11}=1/6<1/3$: al cerrar el otro lazo la ganancia efectiva se multiplica por 6 y el lazo, ajustado por módulo óptimo, pierde estabilidad.
 
 \begin{figure}[!t]\centering
 \includegraphics[width=0.8\columnwidth]{figs/cp7_nob_m.pdf}\\
@@ -260,8 +268,8 @@ con $\Delta_N(s)=s^4+4s^3+7{,}556s^2+7{,}111s+18{,}96$. Sus raíces son $-2{,}27
 \label{fig:7mn}
 \end{figure}
 
-\textbf{p)} $D_{12}=-H_{12}/H_{11}=-1$, $D_{21}=-H_{21}/H_{22}=5$. Con los controladores de l) el sistema queda desacoplado y estable, pero $M_p=36{,}4\%$ (Fig.~\ref{fig:7ps}). \textbf{q)} La planta desacoplada es
-$G_{11}=0{,}6/[(0{,}5s+1)(s+0{,}5)]=6H_{11}$ y $G_{22}=3/[(0{,}5s+1)(s+1)]=6H_{22}$, es decir, la ganancia sube en un factor $1/\lambda_{11}=6$. \textbf{r)} Los controladores rediseñados son $C_H=1{,}481\,(2s+1)/(2s)$ y $C_{T_3}=0{,}2963\,(s+1)/s$. \textbf{s)} Con ellos se cumplen los requerimientos: $M_p=2{,}84\%$, error nulo y sin interacción.
+\textbf{p)} $D_{12}=-H_{12}/H_{11}=-1$, $D_{21}=-H_{21}/H_{22}=5$. Con los controladores de l) el sistema queda desacoplado y estable, pero $M_p=38{,}78\%$, con polos en $-1\pm j3{,}317$ (Fig.~\ref{fig:7ps}). \textbf{q)} La planta desacoplada es
+$G_{11}=0{,}6/[(0{,}5s+1)(s+0{,}5)]=6H_{11}$ y $G_{22}=3/[(0{,}5s+1)(s+1)]=6H_{22}$, es decir, la ganancia sube en un factor $1/\lambda_{11}=6$. \textbf{r)} Los controladores rediseñados por módulo óptimo son $C_H=1{,}667\,(2s+1)/(2s)$ y $C_{T_3}=0{,}3333\,(s+1)/s$. \textbf{s)} Con ellos se cumplen los requerimientos: $M_p=4{,}32\%$, error nulo y sin interacción.
 
 \begin{figure}[!t]\centering
 \includegraphics[width=\columnwidth]{figs/cp7_nob_ps.pdf}
@@ -269,7 +277,7 @@ $G_{11}=0{,}6/[(0{,}5s+1)(s+0{,}5)]=6H_{11}$ y $G_{22}=3/[(0{,}5s+1)(s+1)]=6H_{2
 \label{fig:7ps}
 \end{figure}
 
-\emph{Comparación con el acople de Bristol.} Con desacoplamiento ideal y la misma especificación para ambos lazos, el compensador multivariable total $\mathbf{D}\mathbf{C}=\mathbf{P}^{-1}\mathrm{diag}(L_1,L_2)$ resulta \emph{idéntico} en los dos acoples. Por eso las respuestas de k) y s) coinciden, al igual que los mandos (máx.\ $|\Delta M|=8{,}03$\,V en ambos). También se verificó numéricamente que siguen coincidiendo ante errores de $\pm20\%$ en las ganancias de temperatura. La diferencia está en la \emph{integridad}: el acople contrario depende de desacopladores grandes ($D_{21}=5$) y se vuelve inestable si estos fallan, saturan o se desconectan (inciso n). El acople de Bristol usa desacopladores pequeños ($D_{21}=0{,}2$) y sigue siendo estable sin ellos (inciso f), con solo un 10\% de sobrepaso. Por eso se prefiere el acople de Bristol.
+\emph{Comparación con el acople de Bristol.} Con desacoplamiento ideal y la misma especificación para ambos lazos, el compensador multivariable total $\mathbf{D}\mathbf{C}=\mathbf{P}^{-1}\mathrm{diag}(L_1,L_2)$ resulta \emph{idéntico} en los dos acoples. Por eso las respuestas de k) y s) coinciden, al igual que los mandos (máx.\ $|\Delta M|=8{,}94$\,V en ambos; la diferencia numérica entre ambos casos es del orden de $10^{-15}$). También se verificó numéricamente que siguen coincidiendo ante errores de $\pm20\%$ en las ganancias de temperatura. La diferencia está en la \emph{integridad}: el acople contrario depende de desacopladores grandes ($D_{21}=5$) y se vuelve inestable si estos fallan, saturan o se desconectan (inciso n). El acople de Bristol usa desacopladores pequeños ($D_{21}=0{,}2$) y sigue siendo estable sin ellos (inciso f), con un 12,5\% de sobrepaso. Por eso se prefiere el acople de Bristol.
 
 \begin{figure}[!t]\centering
 \includegraphics[width=\columnwidth]{figs/cp7_bristol_u.pdf}
@@ -377,8 +385,8 @@ e) desacop.\ + $C$ rediseñ. & $-2,\,-2$ & 1,96 & Sí\\
 %======================================================================
 \section{Conclusiones}
 \begin{itemize}
-\item El RGA de Bristol, calculado solo con $\mathbf{H}(0)$, predijo correctamente el comportamiento con interacción. Si $\lambda>0{,}5$ (CP7.3, $\lambda=0{,}83$), el sistema sigue estable aunque pierde desempeño. Si $0<\lambda<0{,}5$ (CP7.3, $\lambda=0{,}17$) la ganancia efectiva se multiplica por $1/\lambda$ y el lazo puede desestabilizarse. Si $\lambda<0$ (CP8.1) la ganancia cambia de signo y el lazo con integrador se vuelve inestable.
-\item Los desacopladores ideales eliminan la interacción, pero multiplican por $1/\lambda_{ii}$ la ganancia que ve cada controlador. Por eso hay que rediseñar los controladores sobre la planta desacoplada. Una vez hecho, se cumplen todas las especificaciones ($M_p\le4\%$ en CP7.3; primer orden con $\tau=0{,}5$\,s en CP8.1).
+\item El RGA de Bristol, calculado solo con $\mathbf{H}(0)$, predijo correctamente el comportamiento con interacción. Si $\lambda>0{,}5$ (CP7.3, $\lambda=0{,}83$), el sistema sigue estable aunque pierde desempeño. Si $0<\lambda<0{,}5$ (CP7.3, $\lambda=0{,}17$) la ganancia efectiva se multiplica por $1/\lambda$ y el lazo puede desestabilizarse. Con ambos lazos ajustados por módulo óptimo, el sistema con interacción es estable si y solo si $\lambda>1/3$. Si $\lambda<0$ (CP8.1) la ganancia cambia de signo y el lazo con integrador se vuelve inestable.
+\item Los desacopladores ideales eliminan la interacción, pero multiplican por $1/\lambda_{ii}$ la ganancia que ve cada controlador. Por eso hay que rediseñar los controladores sobre la planta desacoplada. Una vez hecho, se cumplen todas las especificaciones ($M_p=4{,}32\%$ del módulo óptimo en CP7.3; primer orden con $\tau=0{,}5$\,s en CP8.1).
 \item Con desacoplamiento ideal, ambos acoples llevan al mismo compensador multivariable. El de Bristol es preferible por integridad: necesita desacopladores más pequeños y sigue siendo estable si estos fallan.
 \item En el tanque de mezcla, el acople óptimo depende del punto de operación: el fluido que más caudal aporta debe controlar el nivel. El acople $F_1\to H$ conviene si $30<T_{3o}<45\,^\circ$C.
 \item Las simulaciones LTI y Simulink coinciden. Los scripts reproducen todos los valores de este informe.
@@ -396,7 +404,7 @@ e) desacop.\ + $C$ rediseñ. & $-2,\,-2$ & 1,96 & Sí\\
 \appendices
 \section{Archivos entregados y forma de uso}\label{ap:arch}
 \begin{center}\footnotesize
-\begin{tabular}{@{}ll@{}}
+\begin{tabular}{@{}p{0.48\textwidth}p{0.48\textwidth}@{}}
 \toprule
 Archivo & Función\\
 \midrule
@@ -407,9 +415,9 @@ Archivo & Función\\
 \texttt{CP7\_3\_lazo\_MIMO.slx}, \texttt{CP8\_1\_lazo\_MIMO.slx} & Lazo MIMO con PI, desacopladores e interacción conmutable (Fig.~\ref{fig:lazo}).\\
 \texttt{bristol.m} & RGA: \texttt{K.*inv(K).'}.\\
 \texttt{desacopladores.m} & $D_{12}$, $D_{21}$ y planta desacoplada $G_{11}$, $G_{22}$.\\
-\texttt{pi\_cancelacion.m}, \texttt{pi\_primer\_orden.m} & Diseño de los PI.\\
+\texttt{pi\_modulo\_optimo.m}, \texttt{pi\_primer\_orden.m} & Diseño de los PI (CP7.3 y CP8.1).\\
 \texttt{lazo\_mimo\_lti.m}, \texttt{simular\_caso.m}, \texttt{sim\_lazo\_mimo.m} & Simulación LTI y Simulink de cada caso.\\
-\texttt{metricas.m}, \texttt{imprimir\_metricas.m}, \texttt{graficar\_caso.m} & Índices de desempeño y gráficos.\\
+\texttt{metricas.m}, \texttt{info\_escalon.m}, \texttt{imprimir\_metricas.m}, \texttt{graficar\_caso.m} & Índices de desempeño y gráficos.\\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -418,7 +426,7 @@ Archivo & Función\\
 \section{Listado de los scripts principales}
 \lstinputlisting[title={CP7\_3.m}]{../matlab/CP7_3.m}
 \lstinputlisting[title={CP8\_1.m}]{../matlab/CP8_1.m}
-\lstinputlisting[title={Funciones auxiliares de diseño}]{../matlab/pi_cancelacion.m}
+\lstinputlisting[title={Funciones auxiliares de diseño}]{../matlab/pi_modulo_optimo.m}
 \lstinputlisting{../matlab/pi_primer_orden.m}
 \lstinputlisting{../matlab/desacopladores.m}
 \lstinputlisting{../matlab/lazo_mimo_lti.m}
