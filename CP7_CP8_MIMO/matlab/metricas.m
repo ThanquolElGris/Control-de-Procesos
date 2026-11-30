@@ -5,8 +5,8 @@ function m = metricas(t, y, t2)
 %   acople21 : max |y2| mientras solo se excita r1
 %   acople12 : max desviacion de y1 provocada por el escalon en r2
 t = t(:); w1 = t < t2; w2 = t >= t2;
-m.Mp1 = 100*(max(y(w1,1)) - 1);
-m.Mp2 = 100*(max(y(w2,2)) - 1);
+m.Mp1 = max(0, 100*(max(y(w1,1)) - 1));   % 0 si no supera la referencia
+m.Mp2 = max(0, 100*(max(y(w2,2)) - 1));
 m.ts1 = test(t(w1), y(w1,1));
 m.ts2 = test(t(w2), y(w2,2));
 m.acople21 = max(abs(y(w1,2)));
