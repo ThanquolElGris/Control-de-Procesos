@@ -47,12 +47,12 @@ Sistemas MIMO, arreglo de ganancias relativas, Bristol, desacopladores, control 
 
 %======================================================================
 \section{Introducción}
-En los procesos multivariables cada variable manipulada afecta a más de una variable controlada. Cuando se usa control descentralizado (un lazo SISO por cada par entrada--salida) hay que decidir qué entrada controla cada salida y cuánto perturba cada lazo a los demás. El arreglo de ganancias relativas de Bristol \cite{bristol66} sirve para elegir ese acoplamiento a partir del modelo estático. Los desacopladores \cite{seborg,ogunnaike} compensan la interacción dinámica. En este informe se aplican ambas herramientas a dos plantas $2\times2$ y se contrasta la teoría con simulaciones en MATLAB/Simulink.
+En los procesos multivariables cada variable manipulada afecta a más de una variable controlada \cite[Conf.~7]{rubio}, \cite[pp.~461--468]{steph}. Cuando se usa control descentralizado (un lazo SISO por cada par entrada--salida) hay que decidir qué entrada controla cada salida y cuánto perturba cada lazo a los demás. El arreglo de ganancias relativas de Bristol sirve para elegir ese acoplamiento a partir del modelo estático, y los desacopladores compensan la interacción dinámica \cite[Conf.~8]{rubio}, \cite[pp.~486--508]{steph}. En este informe se aplican ambas herramientas a dos plantas $2\times2$ y se contrasta la teoría con simulaciones en MATLAB/Simulink.
 
 %======================================================================
 \section{Marco teórico}
 \subsection{Arreglo de ganancias relativas}
-Sea el modelo en variaciones $\Delta\mathbf{y}=\mathbf{K}\,\Delta\mathbf{m}$ con $\mathbf{K}=\mathbf{H}(0)$. La ganancia relativa entre $m_j$ e $y_i$ es el cociente entre la ganancia con los demás lazos abiertos y la ganancia con los demás lazos perfectamente controlados:
+Sea el modelo en variaciones $\Delta\mathbf{y}=\mathbf{K}\,\Delta\mathbf{m}$ con $\mathbf{K}=\mathbf{H}(0)$. La ganancia relativa entre $m_j$ e $y_i$ es el cociente entre la ganancia con los demás lazos abiertos y la ganancia con los demás lazos perfectamente controlados \cite[Conf.~8]{rubio}, \cite{steph}:
 \begin{equation}
 \lambda_{ij}=\frac{\left(\partial y_i/\partial m_j\right)_{\Delta m_{k\neq j}=0}}{\left(\partial y_i/\partial m_j\right)_{\Delta y_{k\neq i}=0}} .
 \end{equation}
@@ -63,7 +63,7 @@ Para $2\times2$, al imponer $\Delta y_2=0$ se obtiene $\Delta m_2=-(H_{21}/H_{22
 con $\lambda_{12}=\lambda_{21}=1-\lambda_{11}$ y $\lambda_{22}=\lambda_{11}$. En forma matricial, $\boldsymbol{\Lambda}=\mathbf{K}\circ(\mathbf{K}^{-1})^{T}$, donde $\circ$ es el producto elemento a elemento (\texttt{K.*inv(K).'} en MATLAB). Se aparea $m_j\!\to\!y_i$ cuando $\lambda_{ij}$ es positivo y lo más cercano a 1. Un valor $\lambda_{ij}<0$ significa que la ganancia efectiva cambia de signo al cerrar los otros lazos, lo que vuelve inestable el lazo cerrado si este tiene acción integral.
 
 \subsection{Desacopladores ideales $2\times2$}
-Con la planta ordenada por lazos ($P_{ii}$ es la FT directa del lazo $i$) y el mando $\mathbf{u}=\mathbf{D}\mathbf{v}$, $\mathbf{D}=\left[\begin{smallmatrix}1 & D_{12}\\ D_{21} & 1\end{smallmatrix}\right]$, se impone que $\mathbf{G}=\mathbf{P}\mathbf{D}$ sea diagonal:
+Con la planta ordenada por lazos ($P_{ii}$ es la FT directa del lazo $i$) y el mando $\mathbf{u}=\mathbf{D}\mathbf{v}$, $\mathbf{D}=\left[\begin{smallmatrix}1 & D_{12}\\ D_{21} & 1\end{smallmatrix}\right]$, se impone que $\mathbf{G}=\mathbf{P}\mathbf{D}$ sea diagonal \cite[Conf.~8]{rubio}:
 \begin{align}
 D_{12}&=-\frac{P_{12}}{P_{11}}, & D_{21}&=-\frac{P_{21}}{P_{22}},\label{eq:D}\\
 G_{11}&=P_{11}-\frac{P_{12}P_{21}}{P_{22}}, & G_{22}&=P_{22}-\frac{P_{21}P_{12}}{P_{11}} .\label{eq:G}
@@ -71,14 +71,14 @@ G_{11}&=P_{11}-\frac{P_{12}P_{21}}{P_{22}}, & G_{22}&=P_{22}-\frac{P_{21}P_{12}}
 En estado estable, $G_{ii}(0)=P_{ii}(0)/\lambda_{ii}$. Es decir, el desacoplador multiplica por $1/\lambda$ la ganancia que ve cada controlador.
 
 \subsection{Diseño de los controladores}
-\emph{CP7.3: módulo óptimo (método del curso, Conf.~3).} Las FT directas son de la forma $K/[(T_1 s+1)(T_u s+1)]$, con $T_u$ la menor constante de tiempo (aquí $T_u=T_v=0{,}5$\,min). El PI $C(s)=K_c(T_i s+1)/(T_i s)$ cancela el polo lento ($T_i=T_1$) y su ganancia se fija en
+\emph{CP7.3: módulo óptimo (método del curso) \cite[Conf.~3]{rubio}.} Las FT directas son de la forma $K/[(T_1 s+1)(T_u s+1)]$, con $T_u$ la menor constante de tiempo (aquí $T_u=T_v=0{,}5$\,min). El PI $C(s)=K_c(T_i s+1)/(T_i s)$ cancela el polo lento ($T_i=T_1$) y su ganancia se fija en
 \begin{gather}
 K_c=\frac{T_1}{2KT_u}\;\Rightarrow\; L(s)=\frac{1}{2T_us(T_us+1)},\label{eq:mo}\\
 T(s)=\frac{1}{2T_u^2s^2+2T_us+1}.\nonumber
 \end{gather}
-Esto da $\zeta=1/\sqrt2=0{,}707$, $M_p=4{,}32\%$ y $t_s\approx8T_u$. El módulo óptimo corresponde al criterio del ``4\% de sobrepaso'' del curso. Si se exige estrictamente $M_p\le4\%$, basta multiplicar $K_c$ por $1/(2\cdot0{,}72^2)=0{,}9645$ ($\zeta=0{,}72$), lo que da $M_p=3{,}84\%$ y prácticamente el mismo tiempo de establecimiento. La acción integral asegura error estacionario nulo, y el signo de $K_c$ sigue al de $K$.
+Esto da $\zeta=1/\sqrt2=0{,}707$, $M_p=e^{-\pi\zeta/\sqrt{1-\zeta^2}}=4{,}32\%$ \cite{ogata} y $t_s\approx8T_u$. El módulo óptimo corresponde al criterio del ``4\% de sobrepaso'' del curso. Si se exige estrictamente $M_p\le4\%$, basta multiplicar $K_c$ por $1/(2\cdot0{,}72^2)=0{,}9645$ ($\zeta=0{,}72$), lo que da $M_p=3{,}84\%$ y prácticamente el mismo tiempo de establecimiento. La acción integral asegura error estacionario nulo, y el signo de $K_c$ sigue al de $K$.
 
-\emph{CP8.1.} Para $K_0/(\tau s+1)$ se usa $C(s)=(\tau s+1)/(K_0\tau_c s)$, de modo que $L=1/(\tau_c s)$ y $T(s)=1/(\tau_c s+1)$, con $\tau_c=0{,}5$\,s.
+\emph{CP8.1.} Para $K_0/(\tau s+1)$ se usa $C(s)=(\tau s+1)/(K_0\tau_c s)$, de modo que $L=1/(\tau_c s)$ y $T(s)=1/(\tau_c s+1)$, con $\tau_c=0{,}5$\,s \cite[Conf.~1, Conf.~3]{rubio}, \cite{smith}.
 
 \subsection{Herramientas de validación}
 Cada ejercicio tiene su script (\texttt{CP7\_3.m}, \texttt{CP8\_1.m}). El script calcula el RGA, los controladores y los desacopladores. Luego simula cada caso de dos formas independientes: \textit{(i)} un modelo LTI con \texttt{feedback}/\texttt{lsim} y \textit{(ii)} un modelo Simulink paramétrico (Fig.~\ref{fig:lazo}). Las dos respuestas se superponen y el script reporta la diferencia máxima entre ellas. El script \texttt{construir\_modelos.m} genera los modelos \texttt{.slx}, y el Apéndice~\ref{ap:arch} lista todos los archivos. En todos los casos se aplica un escalón unitario en $r_1$ en $t=0$ y otro en $r_2$ a mitad de la simulación.
@@ -393,10 +393,10 @@ e) desacop.\ + $C$ rediseñ. & $-2,\,-2$ & 1,96 & Sí\\
 \end{itemize}
 
 \begin{thebibliography}{9}
-\bibitem{bristol66} E.~H. Bristol, ``On a new measure of interaction for multivariable process control,'' \emph{IEEE Trans. Autom. Control}, vol.~11, no.~1, pp.~133--134, 1966.
-\bibitem{seborg} D.~E. Seborg, T.~F. Edgar, D.~A. Mellichamp y F.~J. Doyle, \emph{Process Dynamics and Control}, 4.\textsuperscript{a} ed. Hoboken, NJ: Wiley, 2016, cap.~18.
-\bibitem{ogunnaike} B.~A. Ogunnaike y W.~H. Ray, \emph{Process Dynamics, Modeling, and Control}. New York: Oxford Univ. Press, 1994.
-\bibitem{smith} C.~A. Smith y A.~B. Corripio, \emph{Principles and Practice of Automatic Process Control}, 3.\textsuperscript{a} ed. Wiley, 2005.
+\bibitem{rubio} A.~E. Rubio Rodríguez, ``Control de Procesos, Conferencias \#1 a \#8,'' apuntes de la asignatura, Depto. de Ingeniería Eléctrica y Electrónica (DIEE), Universidad del Bío-Bío, Concepción, Chile, 2026.
+\bibitem{steph} G.~Stephanopoulos, \emph{Chemical Process Control: An Introduction to Theory and Practice}. Englewood Cliffs, NJ: Prentice-Hall, 1984.
+\bibitem{ogata} K.~Ogata, \emph{Ingeniería de Control Moderna}, 5.\textsuperscript{a} ed. Madrid: Pearson Educación, 2010.
+\bibitem{smith} C.~A. Smith y A.~B. Corripio, \emph{Principles and Practice of Automatic Process Control}, 2.\textsuperscript{a} ed. New York: Wiley, 1997.
 \end{thebibliography}
 
 %======================================================================
