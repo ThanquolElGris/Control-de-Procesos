@@ -14,7 +14,9 @@ res.m = metricas(t, res.y, t2);
 res.sl = [];
 if nargin >= 10 && usarSimulink
     sl = sim_lazo_mimo(mdl, P, C1, C2, D12, D21, kint, Tfin, t2);
-    ysl = interp1(sl.t, sl.y, t);
+    % Simulink puede repetir instantes de tiempo en los escalones: se eliminan
+    [tu, iu] = unique(sl.t, 'last');
+    ysl = interp1(tu, sl.y(iu,:), t);
     res.sl = sl;
     res.err_sl = max(abs(ysl(:) - res.y(:)));
 end

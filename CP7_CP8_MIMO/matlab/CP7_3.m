@@ -41,6 +41,7 @@ if usarSimulink
     load_system('CP7_3_planta_tanque');
     sp = sim('CP7_3_planta_tanque', 'StopTime', '40', 'ReturnWorkspaceOutputs', 'on');
     yp = sp.get('yp'); tp = sp.tout;
+    [tp, iu] = unique(tp, 'last');  yp = yp(iu,:);   % elimina instantes repetidos
     fprintf('   Simulink: dH(20)=%.4f  dT3(20)=%.4f  | dH(40)-dH(20)=%.4f  dT3(40)-dT3(20)=%.4f\n', ...
         interp1(tp, yp(:,1), 19.99), interp1(tp, yp(:,2), 19.99), ...
         yp(end,1) - interp1(tp, yp(:,1), 19.99), yp(end,2) - interp1(tp, yp(:,2), 19.99));
