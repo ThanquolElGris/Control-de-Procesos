@@ -3,6 +3,7 @@ function graficar_caso(casos, etiquetas, estilos, ylabs, tunidad, titulo, archiv
 %   casos: cell de structs devueltos por SIMULAR_CASO.
 %   Si el caso trae la simulacion Simulink, se superpone con marcadores.
 fig = figure('Color', 'w', 'Position', [100 100 560 520]);
+try, theme(fig, 'light'); end   % MATLAB R2025a+/Online usa tema oscuro por defecto
 for k = 1:2
     subplot(2,1,k); hold on; grid on; box on;
     for c = 1:numel(casos)

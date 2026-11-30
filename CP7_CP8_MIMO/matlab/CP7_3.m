@@ -159,7 +159,7 @@ imprimir_metricas('s) No Bristol, desacoplado, C redisenado', rNdr.m);
 graficar_caso({rNd, rNdr}, {'Desacop. + C de l)', 'Desacop. + C redisenado'}, {'r--', 'b-'}, ylabs, 'min', ...
     'CP7.3 p-s) Acople no Bristol desacoplado', fullfile(figdir, 'cp7_nob_ps.png'));
 % Esfuerzo de control (mandos reales M1, M2) en ambos acoples desacoplados
-f = figure('Color', 'w');
+f = figure('Color', 'w');  try, theme(f, 'light'); end
 subplot(2,1,1); plot(rBdr.t, rBdr.u(:,2), 'b-', rNdr.t, rNdr.u(:,1), 'r--', 'LineWidth', 1.4);
 grid on; ylabel('\Delta M_1 [V]'); legend('Bristol', 'No Bristol', 'Location', 'best');
 title('CP7.3 s) Esfuerzo de control con desacopladores');
@@ -174,7 +174,7 @@ fprintf('   max|M| Bristol = %.3f V   |  max|M| no Bristol = %.3f V\n', ...
 T3v = linspace(T1, T2, 301);
 l11 = (T2 - T3v)/(T2 - T1);
 fprintf('Final) lambda11 = (T2-T3o)/(T2-T1);  F1->H, F2->T3 si %g < T3o < %g C\n', T1, (T1+T2)/2);
-f = figure('Color', 'w');
+f = figure('Color', 'w');  try, theme(f, 'light'); end
 plot(T3v, l11, 'b-', T3v, 1 - l11, 'r--', 'LineWidth', 1.4); hold on;
 plot([T1 T2], [0.5 0.5], 'k:', [1 1]*(T1+T2)/2, [0 1], 'k:');
 grid on; xlabel('T_{3o} [°C]'); ylabel('\lambda');
