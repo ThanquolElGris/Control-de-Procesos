@@ -268,10 +268,59 @@ H22 = (T2-T3o)*Gv/(A*ho*s+F3o);     % T3<-M2:  0.5/((s+1)(0.5s+1))
 $H_{21}<0$ porque $T_1=30<T_{3o}=55$: si entra más agua fría, $T_3$ baja.
 
 \subsection*{b) Ganancias estáticas}
+Se evalúa cada FT en $s=0$ (\texttt{dcgain}): $H_{11}(0)=K_v/c=0{,}1/0{,}5=0{,}2$; $H_{21}(0)=K_v(T_1-T_{3o})/F_{3o}=0{,}1\cdot(-25)/1=-2{,}5$; $H_{22}(0)=0{,}1\cdot5/1=0{,}5$.\\
 $\mathbf{K}=\texttt{dcgain(H)}=\left[\begin{smallmatrix}0{,}2&0{,}2\\-2{,}5&0{,}5\end{smallmatrix}\right]$, $\det\mathbf{K}=0{,}6$.
 
-\subsection*{c) Bristol}
-$\lambda_{11}=\dfrac{0{,}2\cdot0{,}5}{0{,}6}=\dfrac16$, así que $\boldsymbol\Lambda=\left[\begin{smallmatrix}0{,}167&0{,}833\\0{,}833&0{,}167\end{smallmatrix}\right]$. \textbf{Acople: $M_2\to H$, $M_1\to T_3$} ($\lambda=0{,}833$). El lazo de $T_3$ tiene ganancia $-2{,}5$ (proceso de acción inversa), así que su controlador lleva $K_c<0$.
+\subsection*{c) Bristol: qué es $\boldsymbol\Lambda$ y cómo se calcula}
+$\boldsymbol\Lambda$ (lambda mayúscula) es el \textbf{arreglo de ganancias relativas de Bristol}. Cada elemento $\lambda_{ij}$ mide qué tan buena es la pareja ``el mando $j$ controla la salida $i$''. Se calcula solo con las ganancias estáticas:
+\[
+\mathbf{K}=\begin{bmatrix}0{,}2 & 0{,}2\\ -2{,}5 & 0{,}5\end{bmatrix}
+\quad\begin{matrix}\leftarrow H\\ \leftarrow T_3\end{matrix}
+\qquad(\text{columnas: } M_1,\ M_2)
+\]
+
+\textbf{Forma 1: fórmula $2\times2$ (la más rápida a mano)}
+\begin{enumerate}
+\item $\det\mathbf{K}=(0{,}2)(0{,}5)-(0{,}2)(-2{,}5)=0{,}1+0{,}5=0{,}6$
+\item $\lambda_{11}=\dfrac{K_{11}K_{22}}{\det\mathbf{K}}=\dfrac{0{,}1}{0{,}6}=0{,}167$
+\item $\lambda_{12}=1-\lambda_{11}=0{,}833$, porque cada fila y cada columna suman 1.
+\item $\lambda_{21}=\lambda_{12}=0{,}833$ y $\lambda_{22}=\lambda_{11}=0{,}167$.
+\end{enumerate}
+
+\textbf{Forma 2: matricial, $\boldsymbol\Lambda=\mathbf{K}\circ(\mathbf{K}^{-1})^T$ (lo que hace \texttt{bristol.m})}
+\[
+\mathbf{K}^{-1}=\frac{1}{0{,}6}\begin{bmatrix}0{,}5&-0{,}2\\2{,}5&0{,}2\end{bmatrix}=\begin{bmatrix}0{,}833&-0{,}333\\4{,}167&0{,}333\end{bmatrix},
+\qquad
+(\mathbf{K}^{-1})^T=\begin{bmatrix}0{,}833&4{,}167\\-0{,}333&0{,}333\end{bmatrix}
+\]
+\[
+\boldsymbol\Lambda=\begin{bmatrix}0{,}2\cdot0{,}833 & 0{,}2\cdot4{,}167\\ -2{,}5\cdot(-0{,}333) & 0{,}5\cdot0{,}333\end{bmatrix}
+=\begin{bmatrix}0{,}167 & 0{,}833\\ 0{,}833 & 0{,}167\end{bmatrix}
+\]
+El producto es \textbf{elemento a elemento}, no matricial. En MATLAB: \texttt{L = K .* inv(K).'} (\texttt{.*} es elemento a elemento y \texttt{.'} es la transpuesta).
+
+\textbf{Forma 3: la definición, con significado físico}
+\begin{itemize}
+\item \textbf{Otro lazo abierto} ($M_2$ fijo): $\Delta H=0{,}2\,\Delta M_1$, así que la ganancia es $0{,}2$.
+\item \textbf{Otro lazo cerrado} (el control de $T_3$ mantiene $\Delta T_3=0$): de $-2{,}5\,\Delta M_1+0{,}5\,\Delta M_2=0$ sale $\Delta M_2=5\,\Delta M_1$, y entonces $\Delta H=0{,}2\,\Delta M_1+0{,}2\,(5\,\Delta M_1)=1{,}2\,\Delta M_1$. La ganancia es $1{,}2$.
+\end{itemize}
+\[\lambda_{11}=\frac{0{,}2}{1{,}2}=0{,}167\]
+Si $M_1$ controlara $H$, el lazo de temperatura respondería moviendo $M_2$ cinco veces más. Ese movimiento terminaría dominando el nivel, así que $M_1$ casi no tendría control propio sobre $H$.
+
+\textbf{Interpretación}
+\begin{center}\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+ & $M_1$ & $M_2$\\
+\midrule
+$H$ & 0,167 & \textbf{0,833}\\
+$T_3$ & \textbf{0,833} & 0,167\\
+\bottomrule
+\end{tabular}
+\end{center}
+Se elige la pareja con $\lambda$ positivo y más cercano a 1: \textbf{$M_2\to H$ y $M_1\to T_3$} ($\lambda=0{,}833$). Al cerrar el otro lazo, la ganancia de cada controlador cambia en $1/0{,}833=1{,}2$. Con el acople contrario ($\lambda=0{,}167$) cambiaría 6 veces, y por eso ese acople se vuelve inestable.
+
+El lazo de $T_3$ tiene ganancia $-2{,}5$ (proceso de acción inversa: más agua fría, menos $T_3$), así que su controlador lleva $K_c<0$.
 
 \subsection*{d) Controladores por módulo óptimo}
 \begin{itemize}
@@ -287,20 +336,49 @@ Sin interacción: $M_p=4{,}32\%$. Con interacción: $M_p=\mathbf{12{,}5\%}$ y $T
 Polos: $-1{,}413\pm j1{,}082$ y $-0{,}587\pm j1{,}082$ (más $-1$ y $-0{,}5$, cancelados). Todos están en el semiplano izquierdo: \textbf{estable}.
 
 \begin{clave}[Resultado general (muy bueno para la exposición)]
-Con ambos lazos por módulo óptimo, $C_iP_{ii}=\frac{1}{s(0{,}5s+1)}$, y la ecuación característica
-$(1+C_1P_{11})(1+C_2P_{22})-C_1C_2P_{12}P_{21}=0$ se reduce a
+Con ambos lazos por módulo óptimo,
 \[
 s^4+4s^3+8s^2+8s+\frac{4}{\lambda}=0 .
 \]
-Routh: $1;\ 4;\ 6;\ (48-16/\lambda)/6;\ 4/\lambda$. Es estable si y solo si $\boldsymbol{\lambda>1/3}$.\\
-Bristol: $\lambda=0{,}833$, estable. Acople contrario: $\lambda=1/6$, inestable.
+Es estable si y solo si $\boldsymbol{\lambda>1/3}$. Bristol: $\lambda=0{,}833$, estable. Acople contrario: $\lambda=1/6$, inestable.
 \end{clave}
 
+\textbf{Cómo se obtiene, paso a paso}
+\begin{enumerate}
+\item \textbf{Ecuación característica de un lazo $2\times2$} (Conf.~8): $(1+C_1P_{11})(1+C_2P_{22})-C_1C_2P_{12}P_{21}=0$.
+\item \textbf{Lazo directo por módulo óptimo:} el PI cancela el polo lento y deja $L=C_iP_{ii}=\dfrac{1}{s(0{,}5s+1)}$ en los dos lazos.
+\item \textbf{Factor de interacción:} se define $q=\dfrac{P_{12}P_{21}}{P_{11}P_{22}}$. Aquí es constante, porque cada fila de la planta tiene la misma dinámica. Además $\lambda=\dfrac{1}{1-q}$, es decir, $1-q=1/\lambda$. En el acople de Bristol: $q=\frac{H_{11}}{H_{12}}\cdot\frac{H_{22}}{H_{21}}=1\cdot\frac{0{,}5}{-2{,}5}=-0{,}2$, y $1-q=1{,}2=1/0{,}833$.
+\item \textbf{Sustituir:} como $C_1C_2P_{12}P_{21}=L_1L_2\,q=L^2q$, la ecuación queda $(1+L)^2-L^2q=0$, es decir, $1+2L+L^2(1-q)=0$, o sea $1+2L+\dfrac{L^2}{\lambda}=0$.
+\item \textbf{Multiplicar por $s^2(0{,}5s+1)^2$:} $s^2(0{,}5s+1)^2+2s(0{,}5s+1)+\dfrac{1}{\lambda}=0$, que da $0{,}25s^4+s^3+2s^2+2s+\dfrac1\lambda=0$. Multiplicando por 4 queda la ecuación de arriba.
+\item \textbf{Routh:}
+\[
+\begin{array}{c|ccc}
+s^4 & 1 & 8 & 4/\lambda\\
+s^3 & 4 & 8 & \\
+s^2 & \frac{4\cdot8-1\cdot8}{4}=6 & 4/\lambda & \\
+s^1 & \frac{6\cdot8-4\cdot4/\lambda}{6}=8-\frac{8}{3\lambda} & & \\
+s^0 & 4/\lambda & &
+\end{array}
+\]
+Para que no haya cambios de signo se necesita $8-\frac{8}{3\lambda}>0$, es decir, $\lambda>\frac13$.
+\begin{itemize}
+\item $\lambda=0{,}833$: la fila $s^1$ vale $4{,}8>0$, así que es \textbf{estable}.
+\item $\lambda=1/6$: la fila $s^1$ vale $-8$, con dos cambios de signo, así que es \textbf{inestable} (dos polos en el semiplano derecho).
+\item $\lambda=1/3$: la fila $s^1$ vale $0$, y el sistema es \textbf{marginal} (CP8.2).
+\end{itemize}
+\end{enumerate}
+
 \subsection*{h) Desacopladores}
-$D_{12}=-H_{11}/H_{12}=\mathbf{-1}$ y $D_{21}=-H_{22}/H_{21}=\mathbf{0{,}2}$. Son ganancias puras, porque las dinámicas se cancelan. Con los controladores de d): $M_p=\mathbf{7{,}03\%}$. La interacción desaparece, pero la ganancia subió en $1/\lambda=1{,}2$.
+Con la planta ordenada por lazos $\mathbf{P}=\left[\begin{smallmatrix}H_{12}&H_{11}\\H_{22}&H_{21}\end{smallmatrix}\right]$:
+\[
+D_{12}=-\frac{P_{12}}{P_{11}}=-\frac{H_{11}}{H_{12}}=-\frac{\frac{0{,}2}{(2s+1)(0{,}5s+1)}}{\frac{0{,}2}{(2s+1)(0{,}5s+1)}}=\mathbf{-1},
+\qquad
+D_{21}=-\frac{P_{21}}{P_{22}}=-\frac{H_{22}}{H_{21}}=-\frac{0{,}5}{-2{,}5}=\mathbf{0{,}2}.
+\]
+Son ganancias puras, porque los denominadores se cancelan (misma dinámica en cada fila). Físicamente: cuando el controlador de nivel mueve $M_2$, el desacoplador mueve $M_1$ un 20\% en el mismo sentido, de modo que $T_3$ no cambia ($-2{,}5\cdot0{,}2+0{,}5\cdot1=0$). Con los controladores de d): $M_p=\mathbf{7{,}03\%}$. La interacción desaparece, pero la ganancia subió en $1/\lambda=1{,}2$.
 
 \subsection*{i--k) Planta desacoplada y rediseño}
-$G_{11}=\frac{0{,}24}{(2s+1)(0{,}5s+1)}$ y $G_{22}=\frac{-3}{(s+1)(0{,}5s+1)}$. Aplicando de nuevo el módulo óptimo: $K_c=\mathbf{8{,}333}$ y $\mathbf{-0{,}333}$, con lo que se recupera $M_p=4{,}32\%$ sin interacción.
+$G_{11}=P_{11}+P_{12}D_{21}=H_{12}+0{,}2\,H_{11}=1{,}2\,H_{12}=\frac{0{,}24}{(2s+1)(0{,}5s+1)}$ y $G_{22}=P_{22}+P_{21}D_{12}=H_{21}-H_{22}=\frac{-2{,}5-0{,}5}{(s+1)(0{,}5s+1)}=\frac{-3}{(s+1)(0{,}5s+1)}$. Aplicando de nuevo el módulo óptimo: $K_c=\mathbf{8{,}333}$ y $\mathbf{-0{,}333}$, con lo que se recupera $M_p=4{,}32\%$ sin interacción.
 \begin{center}\includegraphics[width=0.62\textwidth]{../informe/figs/cp7_bristol_hk.pdf}\end{center}
 
 \subsection*{l--s) Acople contrario ($M_1\to H$, $M_2\to T_3$)}
@@ -317,7 +395,11 @@ Con desacopladores, los dos acoples dan \textbf{exactamente la misma respuesta},
 \end{ojo}
 
 \subsection*{Pregunta final}
-$\lambda_{11}=\dfrac{T_2-T_{3o}}{T_2-T_1}$. Para que convenga $F_1\to H$ se necesita $\lambda_{11}>0{,}5$, es decir, $\mathbf{30\,^\circ C<T_{3o}<45\,^\circ C}$.
+En general $K_{11}=K_{12}=K_v/c$, $K_{21}=K_v(T_1-T_{3o})/F_{3o}$ y $K_{22}=K_v(T_2-T_{3o})/F_{3o}$. Al aplicar la fórmula $2\times2$, los factores $K_v/c$ y $K_v/F_{3o}$ se cancelan:
+\[
+\lambda_{11}=\frac{K_{11}K_{22}}{K_{11}K_{22}-K_{12}K_{21}}=\frac{T_2-T_{3o}}{(T_2-T_{3o})-(T_1-T_{3o})}=\frac{T_2-T_{3o}}{T_2-T_1}.
+\]
+Con $T_{3o}=55$: $\lambda_{11}=5/30=0{,}167$, que coincide con c). Para que convenga $F_1\to H$ se necesita $\lambda_{11}>0{,}5$, es decir, $\mathbf{30\,^\circ C<T_{3o}<45\,^\circ C}$.
 Regla práctica: \emph{el fluido que más caudal aporta debe controlar el nivel.}
 
 %=====================================================================
@@ -325,7 +407,13 @@ Regla práctica: \emph{el fluido que más caudal aporta debe controlar el nivel.
 Planta $\mathbf{G}=\frac{1}{s+1}\left[\begin{smallmatrix}5&4\\4&3\end{smallmatrix}\right]$ y requisito: respuesta de 1er orden con $\tau=0{,}5$\,s y error nulo. Prueba: $r_1$ en $t=0$ y $r_2$ en $t=50$\,s.
 
 \subsection*{a) Bristol}
-$\det\mathbf{K}=-1$, así que $\boldsymbol\Lambda=\left[\begin{smallmatrix}-15&16\\16&-15\end{smallmatrix}\right]$. $\lambda_{11}<0$ descarta la diagonal: \textbf{acople $U_2\to Y_1$, $U_1\to Y_2$}. $\lambda=16$, muy grande, indica una planta casi singular ($\text{cond}(\mathbf{K})=66$).
+$\mathbf{K}=\left[\begin{smallmatrix}5&4\\4&3\end{smallmatrix}\right]$ y $\det\mathbf{K}=5\cdot3-4\cdot4=-1$.
+\begin{itemize}
+\item Fórmula: $\lambda_{11}=\frac{5\cdot3}{-1}=-15$ y $\lambda_{12}=1-(-15)=16$.
+\item Matricial: $\mathbf{K}^{-1}=\frac{1}{-1}\left[\begin{smallmatrix}3&-4\\-4&5\end{smallmatrix}\right]=\left[\begin{smallmatrix}-3&4\\4&-5\end{smallmatrix}\right]$ (simétrica, así que la transpuesta es igual), y $\mathbf{K}\circ(\mathbf{K}^{-1})^T=\left[\begin{smallmatrix}5(-3)&4\cdot4\\4\cdot4&3(-5)\end{smallmatrix}\right]=\left[\begin{smallmatrix}-15&16\\16&-15\end{smallmatrix}\right]$.
+\item Definición: con $Y_2$ fijo, $4U_1+3U_2=0$ da $U_2=-\frac43U_1$, y entonces $Y_1=5U_1+4\left(-\frac43U_1\right)=-\frac13U_1$. Así $\lambda_{11}=\frac{5}{-1/3}=-15$: la ganancia \textbf{cambia de signo} al cerrar el otro lazo.
+\end{itemize}
+$\lambda_{11}<0$ descarta la diagonal: \textbf{acople $U_2\to Y_1$, $U_1\to Y_2$}. $\lambda=16$, muy grande, indica una planta casi singular ($\text{cond}(\mathbf{K})=66$).
 
 \subsection*{b) Acople contrario (\texttt{PC = G})}
 $C_1=\frac{s+1}{5\cdot0{,}5s}=0{,}4+\frac{0{,}4}{s}$ y $C_2=0{,}667+\frac{0{,}667}{s}$.
@@ -338,7 +426,14 @@ $C_1=\frac{s+1}{5\cdot0{,}5s}=0{,}4+\frac{0{,}4}{s}$ y $C_2=0{,}667+\frac{0{,}66
 $C_1=C_2=\frac{s+1}{4\cdot0{,}5s}=0{,}5+\frac{0{,}5}{s}$. Sin interacción cumple. Con interacción: polos $-3{,}94$ y $-0{,}0635$. Es estable, pero tiene un modo lento ($\tau\approx16$\,s), así que \textbf{no cumple} $\tau=0{,}5$\,s.
 
 \subsection*{d) Desacopladores}
-$D_{12}=-5/4$ y $D_{21}=-3/4$, por lo que $G_{11}=G_{22}=\frac{0{,}25}{s+1}$, 16 veces menos ganancia. Con los controladores de c): $L=\frac{1}{8s}$, es decir, $\tau=8$\,s. \textbf{No cumple.}
+Planta ordenada por lazos: $\mathbf{P}=\frac{1}{s+1}\left[\begin{smallmatrix}4&5\\3&4\end{smallmatrix}\right]$ (fila 1: $Y_1\leftarrow U_2,\ U_1$; fila 2: $Y_2\leftarrow U_2,\ U_1$).
+\[
+D_{12}=-\frac{P_{12}}{P_{11}}=-\frac54,\qquad D_{21}=-\frac{P_{21}}{P_{22}}=-\frac34,
+\]
+\[
+G_{11}=P_{11}+P_{12}D_{21}=\frac{4+5(-0{,}75)}{s+1}=\frac{0{,}25}{s+1},\qquad G_{22}=P_{22}+P_{21}D_{12}=\frac{4+3(-1{,}25)}{s+1}=\frac{0{,}25}{s+1}.
+\]
+Es decir, 16 veces menos ganancia ($4/16$; $\lambda=16$). Con los controladores de c): $L=\frac{1}{8s}$, es decir, $\tau=8$\,s. \textbf{No cumple.}
 
 \subsection*{e) Rediseño}
 $C=\frac{s+1}{0{,}25\cdot0{,}5s}=\mathbf{8+\frac{8}{s}}$. Resultado: $y_1(0{,}5)=0{,}632=1-e^{-1}$. \textbf{Cumple}. El costo es un mando 16 veces más grande.
@@ -376,7 +471,14 @@ $\boldsymbol\Lambda$ & $\left[\begin{smallmatrix}2/3&1/3\\1/3&2/3\end{smallmatri
 \bottomrule
 \end{tabular}
 \end{center}
-Las ganancias de la fila de $T_3$ son $(T_i-T_{3o})/F_{3o}$. Por ejemplo, en b) $(80-60)/2=10$ y $(20-60)/2=-20$.
+\textbf{Cálculo detallado (punto b):}
+\begin{enumerate}
+\item \textbf{Caudales de operación:} de $F_1+F_2=F_{3o}$ y $80F_1+20F_2=F_{3o}T_{3o}$ se obtiene $F_{1o}=F_{3o}\frac{T_{3o}-T_2}{T_1-T_2}=2\cdot\frac{40}{60}=1{,}333$ y $F_{2o}=0{,}667$\,L/s.
+\item \textbf{Ganancias:} la fila de $F_3$ es $[1\ \ 1]$ (válvulas unitarias). La fila de $T_3$ es $(T_i-T_{3o})/F_{3o}$: $(80-60)/2=10$ y $(20-60)/2=-20$.
+\item $\det\mathbf{K}=1(-20)-1\cdot10=-30$, de modo que $\lambda_{11}=\frac{1\cdot(-20)}{-30}=\frac23$.
+\item \textbf{Definición:} con $T_3$ fijo, $10M_1-20M_2=0$ da $M_2=0{,}5M_1$, y entonces $F_3=M_1+0{,}5M_1=1{,}5M_1$. Así $\lambda_{11}=\frac{1}{1{,}5}=\frac23$.
+\end{enumerate}
+\textbf{Punto c:} $\mathbf{K}=\left[\begin{smallmatrix}1&1\\10&-5\end{smallmatrix}\right]$, $\det\mathbf{K}=-15$ y $\lambda_{11}=\frac{-5}{-15}=\frac13$. Como $\lambda_{11}<0{,}5$, conviene el acople antidiagonal, con $\lambda_{12}=\frac23$.
 
 \subsection*{d) ¿De qué depende el acople?}
 \[
@@ -455,7 +557,7 @@ Para cada etapa calcula los polos y clasifica el sistema como \textbf{estable}, 
 \begin{center}\footnotesize
 \begin{tabular}{@{}llll@{}}
 \toprule
-\multicolumn{4}{@{}l}{\textbf{CP7.3} --- $\boldsymbol\Lambda=[0{,}167\ 0{,}833;\ 0{,}833\ 0{,}167]$}\\
+\multicolumn{4}{@{}l}{\textbf{CP7.3} --- $\boldsymbol\Lambda=\left[\begin{smallmatrix}0{,}167&0{,}833\\0{,}833&0{,}167\end{smallmatrix}\right]$}\\
 \midrule
 Etapa & Bristol ($M_2\to H$, $M_1\to T_3$) & Contrario ($M_1\to H$, $M_2\to T_3$) & Comentario\\
 \midrule
@@ -467,7 +569,7 @@ Desacop. + $C$ orig. & $7{,}03\%$ & $38{,}8\%$ & ganancia $\times1/\lambda$\\
 $K_c$ rediseñados & $8{,}333$ y $-0{,}333$ & $1{,}667$ y $0{,}333$ & \\
 Desacop. + $C$ rediseñ. & $4{,}32\%$ & $4{,}32\%$ & idénticos\\
 \midrule
-\multicolumn{4}{@{}l}{\textbf{CP8.1} --- $\boldsymbol\Lambda=[-15\ 16;\ 16\ -15]$, requisito $\tau=0{,}5$\,s}\\
+\multicolumn{4}{@{}l}{\textbf{CP8.1} --- $\boldsymbol\Lambda=\left[\begin{smallmatrix}-15&16\\16&-15\end{smallmatrix}\right]$, requisito $\tau=0{,}5$\,s}\\
 \midrule
 Etapa & Bristol ($U_2\to Y_1$, $U_1\to Y_2$) & Contrario ($U_1\to Y_1$, $U_2\to Y_2$) & \\
 \midrule
