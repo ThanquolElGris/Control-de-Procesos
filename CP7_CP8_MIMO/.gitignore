@@ -7,3 +7,7 @@ matlab/figuras/
 matlab/slprj/
 matlab/*.slxc
 matlab/*.asv
+guia/*.aux
+guia/*.log
+guia/*.out
+guia/*.toc
