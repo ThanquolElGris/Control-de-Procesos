@@ -5,6 +5,8 @@ function construir_modelos()
 %                             (inciso a) para validar ganancias estaticas.
 %   CP7_3_lazo_MIMO.slx     : lazo de control MIMO 2x2 (CP7.3).
 %   CP8_1_lazo_MIMO.slx     : lazo de control MIMO 2x2 (CP8.1).
+%   CP8_2_planta_tanque.slx : diagrama en bloques del tanque cerrado (CP8.2 a).
+%   CP8_2_lazo_MIMO.slx     : lazo de control MIMO 2x2 (CP8.2).
 %
 %   Los modelos de lazo son parametricos: todas las FT se leen de variables
 %   (P11n, P11d, ..., C1n, C1d, D12n, D12d, kint, kdes12, ...), que fijan
@@ -24,6 +26,9 @@ construir_lazo_mimo('CP7_3_lazo_MIMO', carpeta, ...
     'CP7.3 Tanque de mezcla. Tiempo en minutos. Lazo 1 = H, Lazo 2 = T3.');
 construir_lazo_mimo('CP8_1_lazo_MIMO', carpeta, ...
     'CP8.1 Planta 2x2. Tiempo en segundos. Lazo 1 = Y1, Lazo 2 = Y2.');
+construir_planta_tanque_cerrado('CP8_2_planta_tanque', carpeta);
+construir_lazo_mimo('CP8_2_lazo_MIMO', carpeta, ...
+    'CP8.2 Tanque cerrado. Tiempo en segundos. Lazo 1 = F3, Lazo 2 = T3.');
 fprintf('Modelos Simulink generados en %s\n', carpeta);
 end
 
@@ -98,6 +103,54 @@ ln('U1/1', 'MuxU/1');  ln('U2/1', 'MuxU/2');
 ln('MuxU/1', 'ToU/1');  ln('MuxU/1', 'Scope_u/1');
 
 valores_por_defecto(mdl);
+save_system(mdl, archivo);
+close_system(mdl, 0);
+end
+
+% -------------------------------------------------------------------------
+function construir_planta_tanque_cerrado(mdl, carpeta)
+% Diagrama en bloques del tanque cerrado de mezcla (CP8.2 inciso a), en variaciones.
+if bdIsLoaded(mdl), close_system(mdl, 0); end
+archivo = fullfile(carpeta, [mdl '.slx']);
+if exist(archivo, 'file'), delete(archivo); end
+new_system(mdl);
+set_param(mdl, 'Solver', 'ode45', 'RelTol', '1e-6', 'StopTime', '40', ...
+    'Description', 'CP8.2 Tanque cerrado de mezcla en variaciones (tiempo en segundos).');
+TF  = 'simulink/Continuous/Transfer Fcn';
+SUM = 'simulink/Math Operations/Sum';
+GAN = 'simulink/Math Operations/Gain';
+add = @(lib, nom, pos, varargin) add_block(lib, [mdl '/' nom], 'Position', pos, varargin{:});
+
+add('simulink/Sources/Step', 'dM1', [30 85 60 115],  'Time', 'tM1', 'Before', '0', 'After', 'dM1');
+add('simulink/Sources/Step', 'dM2', [30 285 60 315], 'Time', 'tM2', 'Before', '0', 'After', 'dM2');
+add(TF, 'Valvula1', [110 80 200 120],  'Numerator', '1', 'Denominator', '[Tv 1]');
+add(TF, 'Valvula2', [110 280 200 320], 'Numerator', '1', 'Denominator', '[Tv 1]');
+add(SUM, 'SumaF', [300 190 320 210], 'Inputs', '|++', 'IconShape', 'round');
+add(GAN, 'T1_T3o', [260 80 320 120],  'Gain', 'T1-T3o');
+add(GAN, 'T2_T3o', [260 280 320 320], 'Gain', 'T2-T3o');
+add(SUM, 'SumaQ', [380 290 400 310], 'Inputs', '++');
+add(TF, 'Temperatura', [440 280 560 320], 'Numerator', '1', 'Denominator', '[V F3o]');
+add('simulink/Signal Routing/Mux', 'MuxY', [620 215 625 275], 'Inputs', '2');
+add('simulink/Sinks/To Workspace', 'ToYp', [660 230 730 260], 'VariableName', 'yp', 'SaveFormat', 'Array', 'MaxDataPoints', 'inf');
+add('simulink/Sinks/Scope', 'Scope_F3_T3', [660 280 690 310]);
+
+ln = @(a, b) linea(mdl, a, b);
+nombre = @(h, n) set_param(h, 'Name', n);
+nombre(ln('dM1/1', 'Valvula1/1'), 'M1');
+nombre(ln('dM2/1', 'Valvula2/1'), 'M2');
+nombre(ln('Valvula1/1', 'SumaF/1'), 'F1');  ln('Valvula1/1', 'T1_T3o/1');
+nombre(ln('Valvula2/1', 'SumaF/2'), 'F2');  ln('Valvula2/1', 'T2_T3o/1');
+ln('T1_T3o/1', 'SumaQ/1');  ln('T2_T3o/1', 'SumaQ/2');
+ln('SumaQ/1', 'Temperatura/1');
+nombre(ln('SumaF/1', 'MuxY/1'), 'F3');
+nombre(ln('Temperatura/1', 'MuxY/2'), 'T3');
+ln('MuxY/1', 'ToYp/1');  ln('MuxY/1', 'Scope_F3_T3/1');
+
+% Valores por defecto: punto de operacion del inciso b)
+mws = get_param(mdl, 'ModelWorkspace');
+datos = {'Tv',0.5; 'V',4; 'F3o',2; 'T1',80; 'T2',20; 'T3o',60; ...
+         'tM1',0; 'dM1',1; 'tM2',20; 'dM2',1};
+for k = 1:size(datos,1), assignin(mws, datos{k,1}, datos{k,2}); end
 save_system(mdl, archivo);
 close_system(mdl, 0);
 end

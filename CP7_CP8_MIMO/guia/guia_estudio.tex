@@ -35,14 +35,14 @@
   >={Stealth[length=1.6mm]}, every path/.style={->}}
 
 \pagestyle{fancy}\fancyhf{}
-\lhead{\small Guía de estudio CP7.3 y CP8.1}\rhead{\small Control de Procesos -- UBB}\cfoot{\thepage}
+\lhead{\small Guía de estudio CP7.3, CP8.1 y CP8.2}\rhead{\small Control de Procesos -- UBB}\cfoot{\thepage}
 \setlength{\parskip}{4pt}\setlength{\parindent}{0pt}
 \setlist{itemsep=2pt,topsep=3pt}
 
 \begin{document}
 
 \begin{center}
-{\LARGE\bfseries Guía de estudio: CP7.3 y CP8.1}\\[4pt]
+{\LARGE\bfseries Guía de estudio: CP7.3, CP8.1 y CP8.2}\\[4pt]
 {\large Control de sistemas MIMO -- Bristol y desacopladores}\\[6pt]
 Benjamin Alejandro Esteban Cerda Vasquez \quad·\quad Control de Procesos, Universidad del Bío-Bío
 \end{center}
@@ -51,7 +51,7 @@ Benjamin Alejandro Esteban Cerda Vasquez \quad·\quad Control de Procesos, Unive
 \vspace{6pt}
 
 %=====================================================================
-\section{La receta común a los dos ejercicios}
+\section{La receta común a todos los ejercicios}
 
 \begin{idea}[Los 6 pasos]
 \begin{enumerate}
@@ -166,10 +166,13 @@ C(s)=\frac{\tau s+1}{K\tau_cs}\;\Rightarrow\;L=\frac{1}{\tau_cs}\;\Rightarrow\;T
 \node[box,right=3mm of sl] (me) {metricas};
 \node[box,below=6mm of sl] (cm) {construir\_modelos\\$\to$ 3 archivos .slx};
 \node[box,right=8mm of cp8] (gr) {graficar\_caso\\imprimir\_metricas};
+\node[box,left=25mm of cp7] (cp82) {CP8\_2.m};
+\node[box,below=8mm of cp82,xshift=-6mm] (ea) {estudio\_acople};
 \foreach \a in {br,pi,de,sc} {\draw[gray] (cp7.south)--(\a.north); \draw[gray] (cp8.south)--(\a.north);}
 \draw[gray] (sc.south)--(lti.north); \draw[gray] (sc.south)--(sl.north); \draw[gray] (sc.south)--(me.north);
 \draw[gray] (sl.south)--(cm.north);
 \draw[gray] (cp8.east)--(gr.west);
+\draw[gray] (cp82.south)--(ea.north); \draw[gray] (ea.east)--(pi.west|-ea.east) ; \draw[gray] (cp82.south)--(br.north);
 \end{tikzpicture}}
 \end{center}
 
@@ -234,6 +237,8 @@ Con \texttt{kint} y $\mathbf{D}$ se generan las 4 etapas sin reescribir nada.
 
 \textbf{\texttt{sim\_lazo\_mimo.m}} convierte cada FT en numerador y denominador con \texttt{tfdata}, los escribe en el \emph{Model Workspace} del \texttt{.slx} (\texttt{P11n}, \texttt{P11d}, \texttt{C1n}, \texttt{kint}, \dots), ejecuta \texttt{sim(...)} y lee \texttt{y}, \texttt{u} y \texttt{r} desde los bloques \emph{To Workspace}.
 
+\textbf{\texttt{estudio\_acople.m}} (CP8.2): hace las 4 etapas de un acople completo; ver la sección del CP8.2. \textbf{\texttt{txt\_controlador.m}} escribe un controlador como ``PI: Kc, Ti'' o ``I: Ki''.
+
 \textbf{Auxiliares:}
 \begin{itemize}
 \item \texttt{graficar\_caso.m}: superpone la curva LTI con círculos de Simulink.
@@ -245,7 +250,8 @@ Con \texttt{kint} y $\mathbf{D}$ se generan las 4 etapas sin reescribir nada.
 Crea los modelos por código con \texttt{new\_system}, \texttt{add\_block}, \texttt{add\_line} y \texttt{save\_system}:
 \begin{itemize}
 \item \textbf{\texttt{CP7\_3\_planta\_tanque.slx}}: el diagrama en bloques del inciso a). $M_1$ y $M_2$ pasan por las válvulas $K_v/(T_vs+1)$ y dan $F_1$ y $F_2$. Su suma pasa por $1/(As+c)$ y da $H$. Los caudales también se multiplican por $(T_1-T_{3o})$ y $(T_2-T_{3o})$, se suman y pasan por $1/(Ah_os+F_{3o})$, lo que da $T_3$.
-\item \textbf{\texttt{CP7\_3\_lazo\_MIMO.slx}} y \textbf{\texttt{CP8\_1\_lazo\_MIMO.slx}}: el lazo de la sección 1.2. Todo es paramétrico: los scripts cargan los números de cada caso.
+\item \textbf{\texttt{CP7\_3\_lazo\_MIMO.slx}}, \textbf{\texttt{CP8\_1\_lazo\_MIMO.slx}} y \textbf{\texttt{CP8\_2\_lazo\_MIMO.slx}}: el lazo de la sección 1.2. Todo es paramétrico: los scripts cargan los números de cada caso.
+\item \textbf{\texttt{CP8\_2\_planta\_tanque.slx}}: el diagrama en bloques del tanque cerrado (CP8.2 a).
 \end{itemize}
 
 %=====================================================================
@@ -339,6 +345,112 @@ $C=\frac{s+1}{0{,}25\cdot0{,}5s}=\mathbf{8+\frac{8}{s}}$. Resultado: $y_1(0{,}5)
 \begin{center}\includegraphics[width=0.62\textwidth]{../informe/figs/cp8_de.pdf}\end{center}
 
 %=====================================================================
+\section{CP8.2 paso a paso (\texttt{CP8\_2.m})}
+Tanque \textbf{cerrado} (masa constante), con salidas $F_3$ y $T_3$. Datos: $T_1=80\,^\circ$C (caliente, $M_1$), $T_2=20\,^\circ$C (fría, $M_2$), $V=4$\,L, $T_v=0{,}5$\,s, válvulas de ganancia unitaria. \textbf{Todo en segundos y L/s.}
+
+\subsection*{a) Modelo y diagrama en bloques}
+\begin{itemize}
+\item \textbf{Masa} (tanque lleno, $V$ constante): lo que entra sale, así que $F_3=F_1+F_2$.
+\item \textbf{Energía}: $V\dot T_3=F_1(T_1-T_3)+F_2(T_2-T_3)$. Al linealizar, $VsT_3=(T_1-T_{3o})F_1+(T_2-T_{3o})F_2-F_{3o}T_3$, y por lo tanto
+\[
+T_3(s)=\frac{T_1-T_{3o}}{Vs+F_{3o}}F_1(s)+\frac{T_2-T_{3o}}{Vs+F_{3o}}F_2(s).
+\]
+\end{itemize}
+El diagrama está en \texttt{CP8\_2\_planta\_tanque.slx}: dos válvulas $1/(0{,}5s+1)$, un sumador que da $F_3$, ganancias $(T_i-T_{3o})$ y el bloque $1/(Vs+F_{3o})$ que da $T_3$.
+\begin{lstlisting}
+Gv = 1/(Tv*s + 1);
+modelo = @(F3o,T3o) [Gv, Gv; (T1-T3o)/(V*s+F3o)*Gv, (T2-T3o)/(V*s+F3o)*Gv];
+\end{lstlisting}
+\texttt{modelo} es una función anónima: entrega $\mathbf{H}(s)$ para cualquier punto de operación.
+
+\subsection*{b) y c) Mejor acople en cada punto de operación}
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+ & b) $F_{3o}=2$, $T_{3o}=60\,^\circ$C & c) $F_{3o}=4$, $T_{3o}=40\,^\circ$C\\
+\midrule
+Caudales & $F_{1o}=1{,}333$, $F_{2o}=0{,}667$ & $F_{1o}=1{,}333$, $F_{2o}=2{,}667$\\
+$\mathbf{K}$ & $\left[\begin{smallmatrix}1&1\\10&-20\end{smallmatrix}\right]$ & $\left[\begin{smallmatrix}1&1\\10&-5\end{smallmatrix}\right]$\\
+$\boldsymbol\Lambda$ & $\left[\begin{smallmatrix}2/3&1/3\\1/3&2/3\end{smallmatrix}\right]$ & $\left[\begin{smallmatrix}1/3&2/3\\2/3&1/3\end{smallmatrix}\right]$\\
+\textbf{Acople} & $\mathbf{M_1\to F_3,\ M_2\to T_3}$ & $\mathbf{M_2\to F_3,\ M_1\to T_3}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Las ganancias de la fila de $T_3$ son $(T_i-T_{3o})/F_{3o}$. Por ejemplo, en b) $(80-60)/2=10$ y $(20-60)/2=-20$.
+
+\subsection*{d) ¿De qué depende el acople?}
+\[
+\lambda_{11}=\frac{K_{22}}{K_{22}-K_{21}}=\frac{T_{3o}-T_2}{T_1-T_2}=\frac{F_{1o}}{F_{3o}} .
+\]
+\begin{clave}[Regla]
+$\lambda_{11}$ depende \textbf{solo de $T_{3o}$}, no de $F_{3o}$, y es la fracción de caudal que aporta el fluido caliente.
+\begin{itemize}
+\item $T_{3o}>50\,^\circ$C (punto medio): predomina el caliente, así que \textbf{$M_1\to F_3$} y $M_2\to T_3$.
+\item $T_{3o}<50\,^\circ$C: predomina el frío, así que \textbf{$M_2\to F_3$} y $M_1\to T_3$.
+\end{itemize}
+Es la misma regla del CP7.3: \emph{el fluido mayoritario controla el caudal o nivel; el minoritario, la temperatura.}
+\end{clave}
+
+\subsection*{e) Controladores (módulo óptimo)}
+Lazo de caudal: $F_3/M=1/(0{,}5s+1)$ es de \textbf{1er orden}, así que el módulo óptimo da un \textbf{I puro}: $K_i=1/(2KT_u)=1/(2\cdot1\cdot0{,}5)=\mathbf{1}$, es decir, $C=1/s$.
+Lazo de temperatura (punto b, $M_2\to T_3$): $P_{22}=\frac{-20}{(0{,}5s+1)(2s+1)}$, así que $T_i=2$ y $K_c=\frac{2}{2(-20)(0{,}5)}=\mathbf{-0{,}1}$ (acción inversa: más agua fría, menos $T_3$).
+
+En los dos lazos queda $C_iP_{ii}=1/[s(0{,}5s+1)]$, de modo que sin interacción $M_p=4{,}32\%$ y $t_s=4{,}2$\,s.
+
+\subsection*{f--g) Sin vs con interacción (punto b, Bristol)}
+Con interacción el sistema es estable ($\lambda=2/3>1/3$), pero el sobrepaso sube a $\mathbf{24\%}$ y $T_3$ se desvía $2{,}6\,^\circ$C con el escalón de caudal. La ecuación es la misma del CP7.3: $s^4+4s^3+8s^2+8s+6=0$, con polos $-1{,}605\pm j1{,}169$ y $-0{,}395\pm j1{,}169$.
+\begin{center}\includegraphics[width=0.6\textwidth]{../informe/figs/cp8_2_b_bristol_int.pdf}\end{center}
+
+\subsection*{h--i) Desacopladores y rediseño (punto b, Bristol)}
+$D_{12}=-P_{12}/P_{11}=\mathbf{-1}$ y $D_{21}=-P_{21}/P_{22}=-10/(-20)=\mathbf{0{,}5}$. La planta desacoplada tiene ganancias $1{,}5$ y $-30$ ($\times1/\lambda=1{,}5$).
+\begin{itemize}
+\item Desacopladores con los controladores de e): $M_p=10{,}85\%$. No cumple.
+\item Rediseño: $K_i=1/(2\cdot1{,}5\cdot0{,}5)=\mathbf{0{,}667}$ y $K_c=2/(2(-30)(0{,}5))=\mathbf{-0{,}0667}$, con lo que $M_p=4{,}32\%$ sin interacción.
+\end{itemize}
+\begin{center}\includegraphics[width=0.6\textwidth]{../informe/figs/cp8_2_b_bristol_des.pdf}\end{center}
+
+\subsection*{j--n) Acople contrario (punto b: $M_2\to F_3$, $M_1\to T_3$)}
+\begin{itemize}
+\item \textbf{j)} $C_1=1/s$ y $C_2$: PI con $K_c=2/(2\cdot10\cdot0{,}5)=0{,}2$, $T_i=2$.
+\item \textbf{k)} Sin interacción: $4{,}32\%$, igual que f).
+\item \textbf{l)} Con interacción, $\lambda=1/3$ \textbf{exacto}: la ecuación $s^4+4s^3+8s^2+8s+12=0$ tiene polos en $\pm j1{,}414$. El sistema es \textbf{marginalmente estable} y oscila sin amortiguarse (período $2\pi/\sqrt2\approx4{,}4$\,s). En la columna de Routh la fila $s^1$ da $(48-48)/6=0$, y la ecuación auxiliar $6s^2+12=0$ da $s=\pm j\sqrt2$. Comparado con f), el acople de Bristol es estable y este no.
+\item \textbf{m)} $D_{12}=-1$ y $D_{21}=2$. La ganancia sube $\times3$, y con los controladores de j) $M_p=24{,}5\%$.
+\item \textbf{n)} Rediseño: $K_i=1/3$ y $K_c=0{,}0667$, con lo que se vuelve a $4{,}32\%$, idéntico al acople de Bristol desacoplado.
+\end{itemize}
+\begin{center}\includegraphics[width=0.6\textwidth]{../informe/figs/cp8_2_b_contrario_int.pdf}\end{center}
+
+\subsection*{Repetición para el punto c) ($F_{3o}=4$, $T_{3o}=40\,^\circ$C)}
+Ahora Bristol es $M_2\to F_3$, $M_1\to T_3$, y de nuevo $\lambda=2/3$, así que \textbf{los resultados son simétricos}:
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Etapa & Bristol ($M_2\to F_3$, $M_1\to T_3$) & Contrario ($M_1\to F_3$, $M_2\to T_3$)\\
+\midrule
+Controladores & $K_i=1$; $K_c=0{,}1$, $T_i=1$ & $K_i=1$; $K_c=-0{,}2$, $T_i=1$\\
+Con interacción & $24\%$, estable & oscilación sostenida ($\pm j1{,}414$)\\
+Desacopladores & $D_{12}=-1$, $D_{21}=0{,}5$ & $D_{12}=-1$, $D_{21}=2$\\
+Desacop. + $C$ orig. & $10{,}85\%$ & $24{,}5\%$\\
+Rediseño & $K_i=0{,}667$; $K_c=0{,}0667$ & $K_i=0{,}333$; $K_c=-0{,}0667$\\
+Desacop. + $C$ rediseñ. & $4{,}32\%$ & $4{,}32\%$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Observaciones: (i) ahora $1/(Vs+F_{3o})=\frac{1/4}{s+1}$, por lo que $T_i=1$ en vez de 2; (ii) en el acople contrario de c) el lazo de $T_3$ usa el agua fría, así que $K_c<0$.
+
+\subsection*{Cómo está hecho el código del CP8.2}
+Como hay 4 casos (2 puntos $\times$ 2 acoples), cada uno con 4 etapas, se agrupó todo en la función \texttt{estudio\_acople.m}:
+\begin{lstlisting}
+[C1,~,~] = pi_modulo_optimo(P(1,1));     % I si es 1er orden, PI si es 2do
+[C2,~,~] = pi_modulo_optimo(P(2,2));
+[D12,D21,G11,G22] = desacopladores(P);
+[C1r,~,~] = pi_modulo_optimo(G11);       % rediseño sobre la planta desacoplada
+[C2r,~,~] = pi_modulo_optimo(G22);
+% 4 etapas: {C, D, kint} = {C,0,0}, {C,0,1}, {C,D,1}, {Cr,D,1}
+\end{lstlisting}
+Para cada etapa calcula los polos y clasifica el sistema como \textbf{estable}, \textbf{marginal} (polos sobre el eje imaginario) o \textbf{inestable}, y grafica.
+\texttt{CP8\_2.m} solo recorre los dos puntos de operación, elige el acople con $\boldsymbol\Lambda$ y llama dos veces a \texttt{estudio\_acople}: una con la planta de Bristol y otra con la contraria.
+
+%=====================================================================
 \section{Hoja resumen de cifras}
 \begin{center}\footnotesize
 \begin{tabular}{@{}llll@{}}
@@ -364,6 +476,15 @@ Sin interacción & $\tau=0{,}5$\,s & $\tau=0{,}5$\,s & cumple\\
 Con interacción & estable, polo $-0{,}0635$ (lento) & inestable, polo $+0{,}066$ & \\
 Desacop. + $C$ orig. & $\tau=8$\,s & --- & no cumple\\
 Desacop. + $C=8+8/s$ & $\tau=0{,}5$\,s & --- & cumple\\
+\midrule
+\multicolumn{4}{@{}l}{\textbf{CP8.2} --- $\lambda=2/3$ (Bristol) y $1/3$ (contrario) en ambos puntos}\\
+\midrule
+Etapa & Bristol & Contrario & \\
+\midrule
+Sin interacción & $4{,}32\%$ & $4{,}32\%$ & cumple\\
+Con interacción & $24\%$, estable & oscilación sostenida & $\lambda=1/3$ límite\\
+Desacop. + $C$ orig. & $10{,}85\%$ & $24{,}5\%$ & $\times1{,}5$ y $\times3$\\
+Desacop. + $C$ rediseñ. & $4{,}32\%$ & $4{,}32\%$ & idénticos\\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -381,6 +502,9 @@ Desacop. + $C=8+8/s$ & $\tau=0{,}5$\,s & --- & cumple\\
 \item \textbf{¿Cómo validaste los resultados?} Con dos simulaciones independientes, LTI (\texttt{lsim}) y Simulink, que coinciden: los círculos caen sobre las curvas, con diferencia máxima $\approx10^{-3}$.
 \item \textbf{¿Qué hace \texttt{kint}?} Multiplica $P_{12}$ y $P_{21}$. Con 0 se simula la planta ``sin interacción'' y con 1 la planta real.
 \item \textbf{¿Por qué los desacopladores salieron ganancias puras?} Porque en ambas plantas las FT de cada fila (CP7.3) o todas (CP8.1) tienen la misma dinámica, así que el cociente $-P_{12}/P_{11}$ es constante.
+\item \textbf{(CP8.2) ¿Por qué el acople contrario oscila sin crecer ni decaer?} Porque $\lambda=1/3$ es justo el límite de Routh del módulo óptimo: $4/\lambda=12$ anula la fila $s^1$ y deja dos polos en $\pm j\sqrt2$.
+\item \textbf{(CP8.2) ¿Por qué el lazo de caudal usa un I y no un PI?} Porque $F_3/M$ es de 1er orden ($1/(0{,}5s+1)$): el módulo óptimo para 1er orden es un integrador puro con $K_i=1/(2KT_u)$.
+\item \textbf{(CP8.2) ¿Influye $F_{3o}$ en la elección del acople?} No: $\lambda_{11}=(T_{3o}-T_2)/(T_1-T_2)$ depende solo de $T_{3o}$. $F_{3o}$ solo cambia las constantes de tiempo y las ganancias de $T_3$.
 \item \textbf{¿De qué depende el mejor acople en el tanque?} Del punto de operación: $\lambda_{11}=(T_2-T_{3o})/(T_2-T_1)$. Con $T_{3o}<45\,^\circ$C conviene $F_1\to H$.
 \end{enumerate}
 
