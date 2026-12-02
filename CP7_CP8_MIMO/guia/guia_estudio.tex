@@ -39,6 +39,41 @@
 \setlength{\parskip}{4pt}\setlength{\parindent}{0pt}
 \setlist{itemsep=2pt,topsep=3pt}
 
+
+% ---- diagramas del CP8.1 ----
+\providecommand{\cmd}[1]{\texttt{#1}}
+\tikzset{ocho/.style={x=1cm,y=1cm,>=Stealth,font=\footnotesize,every path/.style={->},
+  blk/.style={draw,rectangle,minimum height=7mm,minimum width=11mm,inner sep=2pt,fill=white},
+  sm/.style={draw,circle,inner sep=0pt,minimum size=4mm,font=\scriptsize,fill=white}}}
+\newcommand{\plantaOcho}{%
+ \draw[-,dashed,gray] (7.15,-2.0) rectangle (10.95,2.0);
+ \node[gray,font=\scriptsize,above] at (9.05,2.0) {planta (enunciado)};
+ \node[blk] (G11) at (8.5,1.35) {$\frac{5}{s+1}$};
+ \node[blk,draw=rojo,text=rojo] (G21) at (8.5,0.45) {$\frac{4}{s+1}$};
+ \node[blk,draw=rojo,text=rojo] (G12) at (8.5,-0.45) {$\frac{4}{s+1}$};
+ \node[blk] (G22) at (8.5,-1.35) {$\frac{3}{s+1}$};
+ \node[sm] (SY1) at (10.0,1.5) {$+$}; \node[sm] (SY2) at (10.55,-1.5) {$+$};
+ \draw (7.2,1.5)--(7.55,1.5)|-(G11.west);
+ \draw[rojo] (7.55,1.5)|-(G21.west); \fill (7.55,1.5) circle (1.2pt);
+ \draw (7.2,-1.5)--(7.75,-1.5)|-(G22.west);
+ \draw[rojo] (7.75,-1.5)|-(G12.west); \fill (7.75,-1.5) circle (1.2pt);
+ \draw (G11.east)-|(SY1.north);
+ \draw[rojo] (G12.east)-|(SY1.south);
+ \draw (G22.east)-|(SY2.south);
+ \draw[rojo] (G21.east)-|(SY2.north);
+ \draw (SY1.east)--(11.9,1.5) node[right]{$Y_1$};
+ \draw (SY2.east)--(11.9,-1.5) node[right]{$Y_2$};
+}
+\newcommand{\ctrlOcho}[2]{%
+ \node (r1) at (0,1.5) {$r_1$}; \node[sm] (E1) at (0.9,1.5) {};
+ \node[blk] (C1) at (2.3,1.5) {#1};
+ \node (r2) at (0,-1.5) {$r_2$}; \node[sm] (E2) at (0.9,-1.5) {};
+ \node[blk] (C2) at (2.3,-1.5) {#2};
+ \draw (r1)--(E1); \draw (E1)--(C1); \draw (r2)--(E2); \draw (E2)--(C2);
+ \draw[-] (11.35,1.5)--(11.35,3.0)-|(0.9,2.2); \draw (0.9,2.2)--(E1.north); \fill (11.35,1.5) circle (1.2pt);
+ \draw[-] (11.35,-1.5)--(11.35,-3.0)-|(0.9,-2.2); \draw (0.9,-2.2)--(E2.south); \fill (11.35,-1.5) circle (1.2pt);
+ \node[font=\scriptsize] at (1.1,1.85) {$-$}; \node[font=\scriptsize] at (1.1,-1.85) {$-$};
+}
 \begin{document}
 
 \begin{center}
@@ -404,40 +439,166 @@ Regla práctica: \emph{el fluido que más caudal aporta debe controlar el nivel.
 
 %=====================================================================
 \section{CP8.1 paso a paso (\texttt{CP8\_1.m})}
-Planta $\mathbf{G}=\frac{1}{s+1}\left[\begin{smallmatrix}5&4\\4&3\end{smallmatrix}\right]$ y requisito: respuesta de 1er orden con $\tau=0{,}5$\,s y error nulo. Prueba: $r_1$ en $t=0$ y $r_2$ en $t=50$\,s.
+\[
+\begin{bmatrix}Y_1\\Y_2\end{bmatrix}=\frac{1}{s+1}\begin{bmatrix}5&4\\4&3\end{bmatrix}\begin{bmatrix}U_1\\U_2\end{bmatrix}
+\]
+Las 4 FT son de 1er orden con $\tau=1$\,s; solo cambia la ganancia.\\
+\textbf{Requisito:} error estacionario nulo y respuesta de \textbf{1er orden con $\tau=0{,}5$\,s}: llega al 63{,}2\% en 0,5\,s, se establece en unos 2\,s y no tiene sobrepaso.\\
+\textbf{Prueba:} escalón en $r_1$ (referencia de $Y_1$) en $t=0$ y en $r_2$ en $t=50$\,s, durante 100\,s.
 
-\subsection*{a) Bristol}
-$\mathbf{K}=\left[\begin{smallmatrix}5&4\\4&3\end{smallmatrix}\right]$ y $\det\mathbf{K}=5\cdot3-4\cdot4=-1$.
+\begin{idea}[Cómo leer los diagramas de esta sección]
+Están dibujados con los \textbf{mandos físicos} $U_1$, $U_2$ y la planta tal como aparece en el enunciado (recuadro gris). Los bloques en \textcolor{rojo}{\textbf{rojo}} son la \textbf{interacción} ($U_1\to Y_2$ y $U_2\to Y_1$). ``Sin interacción'' significa simular con esos dos bloques en cero (\cmd{kint = 0} en el código).
+\end{idea}
+
+%---------------------------------------------------------------------
+\subsection*{a) Mejor acoplamiento según Bristol}
+\begin{center}
+\begin{tikzpicture}[ocho]
+\plantaOcho
+\draw (6.0,1.5) node[left]{$U_1$}--(7.2,1.5);
+\draw (6.0,-1.5) node[left]{$U_2$}--(7.2,-1.5);
+\end{tikzpicture}
+\end{center}
+\textbf{Cálculo:} $\mathbf{K}=\left[\begin{smallmatrix}5&4\\4&3\end{smallmatrix}\right]$ y $\det\mathbf{K}=5\cdot3-4\cdot4=-1$.
 \begin{itemize}
 \item Fórmula: $\lambda_{11}=\frac{5\cdot3}{-1}=-15$ y $\lambda_{12}=1-(-15)=16$.
-\item Matricial: $\mathbf{K}^{-1}=\frac{1}{-1}\left[\begin{smallmatrix}3&-4\\-4&5\end{smallmatrix}\right]=\left[\begin{smallmatrix}-3&4\\4&-5\end{smallmatrix}\right]$ (simétrica, así que la transpuesta es igual), y $\mathbf{K}\circ(\mathbf{K}^{-1})^T=\left[\begin{smallmatrix}5(-3)&4\cdot4\\4\cdot4&3(-5)\end{smallmatrix}\right]=\left[\begin{smallmatrix}-15&16\\16&-15\end{smallmatrix}\right]$.
-\item Definición: con $Y_2$ fijo, $4U_1+3U_2=0$ da $U_2=-\frac43U_1$, y entonces $Y_1=5U_1+4\left(-\frac43U_1\right)=-\frac13U_1$. Así $\lambda_{11}=\frac{5}{-1/3}=-15$: la ganancia \textbf{cambia de signo} al cerrar el otro lazo.
+\item Matricial: $\mathbf{K}^{-1}=\frac{1}{-1}\left[\begin{smallmatrix}3&-4\\-4&5\end{smallmatrix}\right]=\left[\begin{smallmatrix}-3&4\\4&-5\end{smallmatrix}\right]$ (simétrica, así que la transpuesta es igual), y $\mathbf{K}\circ(\mathbf{K}^{-1})^T=\left[\begin{smallmatrix}-15&16\\16&-15\end{smallmatrix}\right]$.
+\item Definición: con $Y_2$ fijo, $4U_1+3U_2=0$ da $U_2=-\frac43U_1$, y entonces $Y_1=5U_1+4\left(-\frac43U_1\right)=-\frac13U_1$. La ganancia pasa de 5 a $-1/3$: \textbf{cambia de signo} al cerrar el otro lazo, y $\lambda_{11}=\frac{5}{-1/3}=-15$.
 \end{itemize}
-$\lambda_{11}<0$ descarta la diagonal: \textbf{acople $U_2\to Y_1$, $U_1\to Y_2$}. $\lambda=16$, muy grande, indica una planta casi singular ($\text{cond}(\mathbf{K})=66$).
-
-\subsection*{b) Acople contrario (\texttt{PC = G})}
-$C_1=\frac{s+1}{5\cdot0{,}5s}=0{,}4+\frac{0{,}4}{s}$ y $C_2=0{,}667+\frac{0{,}667}{s}$.
+\textbf{Interpretación:}
 \begin{itemize}
-\item Sin interacción cumple ($t_s=1{,}96$\,s, sin sobrepaso).
-\item Con interacción: $\frac{Y_1}{R_1}=\frac{2s-0{,}267}{s^2+4s-0{,}267}$, polos $-4{,}066$ y $\mathbf{+0{,}066}$: \textbf{inestable}. Con el otro lazo cerrado, la ganancia efectiva es $K_{11}/\lambda_{11}=5/(-15)=-1/3$; cambia de signo y la realimentación se vuelve positiva.
+\item $\lambda_{11}<0$ descarta el acople $U_1\to Y_1$, $U_2\to Y_2$.
+\item Bristol sugiere \textbf{$U_2\to Y_1$ y $U_1\to Y_2$} ($\lambda=16$).
+\item $\lambda=16\gg1$ indica que la planta es \textbf{casi singular} ($\mathrm{cond}(\mathbf{K})=66$): las dos filas de $\mathbf{K}$ son casi proporcionales. Aunque se use el acople de Bristol, la interacción va a ser fuerte.
 \end{itemize}
+\textbf{Código} (L.28--31): \cmd{dcgain(G)}, \cmd{bristol(K)}, \cmd{det(K)} y \cmd{cond(K)}. Con Simulink, L.36--44 verifican $\mathbf{K}$ con \cmd{CP8\_1\_planta.slx}.
 
-\subsection*{c) Acople de Bristol (\texttt{PB = [G12 G11; G22 G21]})}
-$C_1=C_2=\frac{s+1}{4\cdot0{,}5s}=0{,}5+\frac{0{,}5}{s}$. Sin interacción cumple. Con interacción: polos $-3{,}94$ y $-0{,}0635$. Es estable, pero tiene un modo lento ($\tau\approx16$\,s), así que \textbf{no cumple} $\tau=0{,}5$\,s.
-
-\subsection*{d) Desacopladores}
-Planta ordenada por lazos: $\mathbf{P}=\frac{1}{s+1}\left[\begin{smallmatrix}4&5\\3&4\end{smallmatrix}\right]$ (fila 1: $Y_1\leftarrow U_2,\ U_1$; fila 2: $Y_2\leftarrow U_2,\ U_1$).
+%---------------------------------------------------------------------
+\subsection*{b) Acople contrario a Bristol ($U_1\to Y_1$, $U_2\to Y_2$)}
+\begin{center}
+\begin{tikzpicture}[ocho]
+\ctrlOcho{$0{,}4+\frac{0{,}4}{s}$}{$0{,}667+\frac{0{,}667}{s}$}
+\plantaOcho
+\draw (C1.east)--node[above,pos=.85]{$U_1$}(7.2,1.5);
+\draw (C2.east)--node[below,pos=.85]{$U_2$}(7.2,-1.5);
+\end{tikzpicture}
+\end{center}
+\textbf{Diseño por cancelación de polos.} Para una planta $K/(s+1)$ se elige
 \[
-D_{12}=-\frac{P_{12}}{P_{11}}=-\frac54,\qquad D_{21}=-\frac{P_{21}}{P_{22}}=-\frac34,
+C=\frac{s+1}{K\cdot0{,}5\,s}\;\Rightarrow\;L=C\,\frac{K}{s+1}=\frac{1}{0{,}5\,s}\;\Rightarrow\;T=\frac{1}{0{,}5s+1}.
 \]
-\[
-G_{11}=P_{11}+P_{12}D_{21}=\frac{4+5(-0{,}75)}{s+1}=\frac{0{,}25}{s+1},\qquad G_{22}=P_{22}+P_{21}D_{12}=\frac{4+3(-1{,}25)}{s+1}=\frac{0{,}25}{s+1}.
-\]
-Es decir, 16 veces menos ganancia ($4/16$; $\lambda=16$). Con los controladores de c): $L=\frac{1}{8s}$, es decir, $\tau=8$\,s. \textbf{No cumple.}
+El cero del PI cancela el polo de la planta y el lazo cerrado queda de 1er orden con $\tau=0{,}5$.
+\begin{itemize}
+\item $C_1$ ($K=5$): $\frac{s+1}{2{,}5s}=\mathbf{0{,}4+\frac{0{,}4}{s}}$.
+\item $C_2$ ($K=3$): $\frac{s+1}{1{,}5s}=\mathbf{0{,}667+\frac{0{,}667}{s}}$.
+\end{itemize}
+\textbf{Sin interacción} (bloques rojos en 0): cada salida es $\frac{1}{0{,}5s+1}$, con $y(0{,}5)=0{,}632$, $t_s=1{,}96$\,s, sin sobrepaso y error nulo. \textbf{Cumple.}
 
-\subsection*{e) Rediseño}
-$C=\frac{s+1}{0{,}25\cdot0{,}5s}=\mathbf{8+\frac{8}{s}}$. Resultado: $y_1(0{,}5)=0{,}632=1-e^{-1}$. \textbf{Cumple}. El costo es un mando 16 veces más grande.
-\begin{center}\includegraphics[width=0.62\textwidth]{../informe/figs/cp8_de.pdf}\end{center}
+\textbf{Con interacción:}
+\[
+\frac{Y_1}{R_1}=\frac{Y_2}{R_2}=\frac{2s-0{,}267}{s^2+4s-0{,}267},\qquad \text{polos } -4{,}066 \text{ y } \mathbf{+0{,}066}\;\Rightarrow\;\textbf{inestable.}
+\]
+\textbf{Por qué.} La ecuación característica es $(1+L_1)(1+L_2)-L_1L_2\,q=0$, con $q=\frac{P_{12}P_{21}}{P_{11}P_{22}}=\frac{4\cdot4}{5\cdot3}=\frac{16}{15}$ y $L_1=L_2=\frac2s$:
+\[
+\Big(1+\tfrac2s\Big)^2-\tfrac{4}{s^2}\cdot\tfrac{16}{15}=0\;\Rightarrow\;s^2+4s-0{,}267=0 .
+\]
+El término constante es negativo, así que una raíz es positiva. Físicamente, la ganancia efectiva de $U_1$ sobre $Y_1$ se volvió $-1/3$: el controlador corrige en sentido contrario y la realimentación pasa a ser positiva. Como el polo inestable es lento ($\approx15$\,s), $Y_1$ parece responder bien al principio y después se aleja sin control.
+\begin{center}\includegraphics[width=0.58\textwidth]{../informe/figs/cp8_b.pdf}\end{center}
+\sloppy\textbf{Código} (L.47--59): \cmd{PC = G} (planta sin reordenar), \cmd{pi\_primer\_orden(K(1,1), \dots)}, \cmd{simular\_caso(\dots, kint = 0 o 1)} y los polos con \cmd{pole(minreal(ss(\dots)))}.
+
+%---------------------------------------------------------------------
+\subsection*{c) Acople de Bristol ($U_2\to Y_1$, $U_1\to Y_2$)}
+\begin{center}
+\begin{tikzpicture}[ocho]
+\ctrlOcho{$0{,}5+\frac{0{,}5}{s}$}{$0{,}5+\frac{0{,}5}{s}$}
+\plantaOcho
+\draw[-] (C1.east)--(4.0,1.5)--(6.0,-1.5); \draw (6.0,-1.5)--(7.2,-1.5);
+\draw[-] (C2.east)--(4.0,-1.5)--(6.0,1.5); \draw (6.0,1.5)--(7.2,1.5);
+\node[above,font=\footnotesize] at (6.6,1.5) {$U_1$}; \node[below,font=\footnotesize] at (6.6,-1.5) {$U_2$};
+\node[font=\scriptsize,azul] at (5.0,2.05) {$C_1$ manda sobre $U_2$}; \node[font=\scriptsize,azul] at (5.0,-2.05) {$C_2$ manda sobre $U_1$};
+\end{tikzpicture}
+\end{center}
+El controlador de $Y_1$ manda sobre $U_2$ y el de $Y_2$ sobre $U_1$ (cables cruzados). En el código esto es la \textbf{planta ordenada por lazos}, con las columnas intercambiadas:
+\[
+\mathbf{P}=\frac{1}{s+1}\begin{bmatrix}4&5\\3&4\end{bmatrix}\qquad (P_{11}=4:\ Y_1\leftarrow U_2;\quad P_{22}=4:\ Y_2\leftarrow U_1).
+\]
+\textbf{Controladores:} $C_1=C_2=\frac{s+1}{4\cdot0{,}5s}=\mathbf{0{,}5+\frac{0{,}5}{s}}$. Sin interacción, $\tau=0{,}5$\,s: \textbf{cumple}.
+
+\textbf{Con interacción:}
+\[
+\frac{Y_1}{R_1}=\frac{Y_2}{R_2}=\frac{2s+0{,}25}{s^2+4s+0{,}25},\qquad \frac{Y_2}{R_1}=\frac{1{,}5\,s}{s^2+4s+0{,}25},\qquad \frac{Y_1}{R_2}=\frac{2{,}5\,s}{s^2+4s+0{,}25}.
+\]
+Los polos son $-3{,}94$ y $-0{,}0635$: \textbf{estable}, y con error nulo gracias a la acción integral (los cruces tienen un cero en $s=0$). \textbf{Pero no cumple}: el polo $-0{,}0635$ es un modo muy lento ($\tau\approx16$\,s). A los 50\,s, $Y_1$ todavía está en 0,98; $Y_2$ se desvía hasta 0,36 con el escalón de $r_1$, y $Y_1$ hasta 0,6 con el de $r_2$.
+
+\textbf{Por qué.} Ahora $q=\frac{5\cdot3}{4\cdot4}=\frac{15}{16}$, y la ecuación queda $s^2+4s+0{,}25=0$. En una de sus ``direcciones'' la planta tiene una ganancia efectiva 16 veces menor: es el $\lambda=16$ de Bristol.
+\begin{center}\includegraphics[width=0.58\textwidth]{../informe/figs/cp8_c.pdf}\end{center}
+\textbf{Código} (L.62--72): \cmd{PB = [G(1,2) G(1,1); G(2,2) G(2,1)]} intercambia las columnas, y \cmd{K(1,2)} y \cmd{K(2,1)} dan las ganancias de los nuevos lazos directos.
+
+%---------------------------------------------------------------------
+\subsection*{d) y e) Acople de Bristol con desacopladores}
+\begin{center}
+\begin{tikzpicture}[ocho]
+\ctrlOcho{$C_1$}{$C_2$}
+\plantaOcho
+\node[sm] (SU1) at (6.6,1.5) {$+$}; \node[sm] (SU2) at (6.6,-1.5) {$+$};
+\draw[-] (C1.east)--node[above,pos=.4]{$v_1$}(4.0,1.5)--(6.0,-1.5); \draw (6.0,-1.5)--(SU2.west);
+\draw[-] (C2.east)--node[below,pos=.4]{$v_2$}(4.0,-1.5)--(6.0,1.5); \draw (6.0,1.5)--(SU1.west);
+\node[blk,draw=verde,text=verde] (D21) at (5.0,2.3) {$D_{21}=-0{,}75$};
+\node[blk,draw=verde,text=verde] (D12) at (5.0,-2.3) {$D_{12}=-1{,}25$};
+\draw[verde] (3.6,1.5)|-(D21.west); \fill (3.6,1.5) circle (1.2pt);
+\draw[verde] (D21.east)-|(SU1.north);
+\draw[verde] (3.6,-1.5)|-(D12.west); \fill (3.6,-1.5) circle (1.2pt);
+\draw[verde] (D12.east)-|(SU2.south);
+\draw (SU1)--(7.2,1.5); \draw (SU2)--(7.2,-1.5); \node[font=\footnotesize] at (6.95,1.78) {$U_1$}; \node[font=\footnotesize] at (6.95,-1.78) {$U_2$};
+\end{tikzpicture}
+\end{center}
+\textbf{Desacopladores} (en verde). Se exige que $\mathbf{P}\mathbf{D}$ sea diagonal:
+\[
+D_{12}=-\frac{P_{12}}{P_{11}}=-\frac54=\mathbf{-1{,}25},\qquad D_{21}=-\frac{P_{21}}{P_{22}}=-\frac34=\mathbf{-0{,}75}.
+\]
+Son ganancias puras, porque todas las FT tienen el mismo denominador $s+1$. En el diagrama: $U_2=v_1+D_{12}v_2$ y $U_1=v_2+D_{21}v_1$.
+
+\textbf{Qué hacen.} Si el controlador 1 sube $v_1$ en 1, entonces $U_2$ sube 1 y el desacoplador baja $U_1$ en 0,75. $Y_2$ cambia $3(1)+4(-0{,}75)=0$: el lazo 1 ya no perturba a $Y_2$. Mientras tanto, $Y_1$ cambia $4(1)+5(-0{,}75)=0{,}25$.
+
+\textbf{Planta desacoplada} (lo que ve cada controlador):
+\[
+G_{11}=P_{11}+P_{12}D_{21}=\frac{4-5\cdot0{,}75}{s+1}=\frac{0{,}25}{s+1},\qquad G_{22}=P_{22}+P_{21}D_{12}=\frac{4-3\cdot1{,}25}{s+1}=\frac{0{,}25}{s+1}.
+\]
+Es decir, \textbf{16 veces menos ganancia} ($4/16$).
+
+\textbf{d) Con los controladores de c)}, $C=0{,}5+0{,}5/s$:
+\[
+L=\frac{0{,}25}{s+1}\cdot\frac{s+1}{2s}=\frac{1}{8s}\;\Rightarrow\;T=\frac{1}{8s+1}.
+\]
+La interacción desapareció, el sistema es estable y el error es nulo. Pero $\tau=\mathbf{8}$\,s y $t_s\approx31$\,s, cuando se piden 0,5\,s. \textbf{No cumple}, porque el controlador fue diseñado para una ganancia de 4 y la planta desacoplada tiene 0,25.
+
+\textbf{e) Rediseño} sobre $G=0{,}25/(s+1)$:
+\[
+C=\frac{s+1}{0{,}25\cdot0{,}5\,s}=\frac{8(s+1)}{s}=\mathbf{8+\frac{8}{s}}.
+\]
+Cada salida es $\frac{1}{0{,}5s+1}$, sin interacción: $y_1(0{,}5)=0{,}6321=1-e^{-1}$, $t_s=1{,}96$\,s, sin sobrepaso y con error nulo. \textbf{Cumple todos los requisitos.}
+
+\textbf{El costo:} los controladores tienen una ganancia 16 veces mayor. En el instante del escalón, $U_2$ salta a 8 y $U_1$ a $-6$. En una planta real eso puede saturar las válvulas, y como la planta es casi singular, el desacoplamiento es sensible a errores del modelo.
+\begin{center}\includegraphics[width=0.58\textwidth]{../informe/figs/cp8_de.pdf}\end{center}
+\textbf{Código} (L.77--92): \cmd{desacopladores(PB)}; \cmd{simular\_caso(\dots, D12, D21, 1, \dots)} con los controladores de c) (inciso d); \cmd{pi\_primer\_orden(dcgain(G11d), \dots)} para el rediseño, y la verificación de $y_1(0{,}5)=0{,}632$ en L.92.
+
+%---------------------------------------------------------------------
+\subsection*{Resumen del CP8.1}
+\begin{center}\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+Inciso & Acople & Resultado & ¿Cumple?\\
+\midrule
+b) sin interacción & contrario & $\tau=0{,}5$\,s & Sí\\
+b) con interacción & contrario & polo $+0{,}066$: inestable & No\\
+c) sin interacción & Bristol & $\tau=0{,}5$\,s & Sí\\
+c) con interacción & Bristol & estable, polo lento $-0{,}0635$ & No\\
+d) desacoplado, $C$ de c) & Bristol & $\tau=8$\,s & No\\
+e) desacoplado, $C=8+8/s$ & Bristol & $\tau=0{,}5$\,s & \textbf{Sí}\\
+\bottomrule
+\end{tabular}
+\end{center}
+\textbf{Idea central:} Bristol evita la inestabilidad, pero con $\lambda=16$ la interacción es tan fuerte que solo con desacopladores, y con los controladores rediseñados para la nueva ganancia, se cumple el requisito.
 
 %=====================================================================
 \section{CP8.2 paso a paso (\texttt{CP8\_2.m})}
