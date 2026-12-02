@@ -7,6 +7,7 @@
 | `matlab/CP7_3.m` | Script del ejercicio CP7.3 (incisos a–s y pregunta final) |
 | `matlab/CP8_1.m` | Script del ejercicio CP8.1 (incisos a–e) |
 | `matlab/CP8_2.m` | Script del ejercicio CP8.2 (incisos a–n, en los dos puntos de operación) |
+| `guia/codigo_explicado.pdf` | Explicación línea por línea de todos los archivos `.m` |
 | `guia/guia_estudio.pdf` | Guía de estudio: explicación del código y de la resolución de CP7.3, CP8.1 y CP8.2 |
 | `matlab/construir_modelos.m` | Genera los modelos Simulink `.slx` por código |
 | `matlab/*.m` (resto) | Funciones auxiliares: RGA, diseño PI, desacopladores, simulación, métricas, gráficos |
