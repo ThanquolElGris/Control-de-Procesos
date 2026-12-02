@@ -4,6 +4,7 @@ function construir_modelos()
 %   CP7_3_planta_tanque.slx : diagrama en bloques de la planta del CP7.3
 %                             (inciso a) para validar ganancias estaticas.
 %   CP7_3_lazo_MIMO.slx     : lazo de control MIMO 2x2 (CP7.3).
+%   CP8_1_planta.slx        : planta 2x2 del enunciado del CP8.1.
 %   CP8_1_lazo_MIMO.slx     : lazo de control MIMO 2x2 (CP8.1).
 %   CP8_2_planta_tanque.slx : diagrama en bloques del tanque cerrado (CP8.2 a).
 %   CP8_2_lazo_MIMO.slx     : lazo de control MIMO 2x2 (CP8.2).
@@ -24,6 +25,7 @@ carpeta = fileparts(mfilename('fullpath'));
 construir_planta_tanque('CP7_3_planta_tanque', carpeta);
 construir_lazo_mimo('CP7_3_lazo_MIMO', carpeta, ...
     'CP7.3 Tanque de mezcla. Tiempo en minutos. Lazo 1 = H, Lazo 2 = T3.');
+construir_planta_8_1('CP8_1_planta', carpeta);
 construir_lazo_mimo('CP8_1_lazo_MIMO', carpeta, ...
     'CP8.1 Planta 2x2. Tiempo en segundos. Lazo 1 = Y1, Lazo 2 = Y2.');
 construir_planta_tanque_cerrado('CP8_2_planta_tanque', carpeta);
@@ -103,6 +105,42 @@ ln('U1/1', 'MuxU/1');  ln('U2/1', 'MuxU/2');
 ln('MuxU/1', 'ToU/1');  ln('MuxU/1', 'Scope_u/1');
 
 valores_por_defecto(mdl);
+save_system(mdl, archivo);
+close_system(mdl, 0);
+end
+
+% -------------------------------------------------------------------------
+function construir_planta_8_1(mdl, carpeta)
+% Planta del enunciado del CP8.1: Y1 = 5/(s+1) U1 + 4/(s+1) U2 ; Y2 = 4/(s+1) U1 + 3/(s+1) U2
+if bdIsLoaded(mdl), close_system(mdl, 0); end
+archivo = fullfile(carpeta, [mdl '.slx']);
+if exist(archivo, 'file'), delete(archivo); end
+new_system(mdl);
+set_param(mdl, 'Solver', 'ode45', 'RelTol', '1e-6', 'StopTime', '20', ...
+    'Description', 'CP8.1 Planta 2x2 del enunciado (tiempo en segundos).');
+TF  = 'simulink/Continuous/Transfer Fcn';
+SUM = 'simulink/Math Operations/Sum';
+add = @(lib, nom, pos, varargin) add_block(lib, [mdl '/' nom], 'Position', pos, varargin{:});
+add('simulink/Sources/Step', 'dU1', [30 85 60 115],  'Time', '0',  'Before', '0', 'After', '1');
+add('simulink/Sources/Step', 'dU2', [30 335 60 365], 'Time', '10', 'Before', '0', 'After', '1');
+add(TF, 'G11', [140 80 200 120],   'Numerator', '5', 'Denominator', '[1 1]');
+add(TF, 'G21', [140 160 200 200],  'Numerator', '4', 'Denominator', '[1 1]');
+add(TF, 'G12', [140 250 200 290],  'Numerator', '4', 'Denominator', '[1 1]');
+add(TF, 'G22', [140 330 200 370],  'Numerator', '3', 'Denominator', '[1 1]');
+add(SUM, 'SumaY1', [280 90 300 110],  'Inputs', '|++', 'IconShape', 'round');
+add(SUM, 'SumaY2', [280 340 300 360], 'Inputs', '++|', 'IconShape', 'round');
+add('simulink/Signal Routing/Mux', 'MuxY', [380 195 385 255], 'Inputs', '2');
+add('simulink/Sinks/To Workspace', 'ToYp', [430 210 500 240], 'VariableName', 'yp', 'SaveFormat', 'Array', 'MaxDataPoints', 'inf');
+add('simulink/Sinks/Scope', 'Scope_Y', [430 270 460 300]);
+ln = @(a, b) linea(mdl, a, b);
+nombre = @(h, n) set_param(h, 'Name', n);
+nombre(ln('dU1/1', 'G11/1'), 'U1');  ln('dU1/1', 'G21/1');
+nombre(ln('dU2/1', 'G22/1'), 'U2');  ln('dU2/1', 'G12/1');
+ln('G11/1', 'SumaY1/1');  ln('G12/1', 'SumaY1/2');
+ln('G21/1', 'SumaY2/1');  ln('G22/1', 'SumaY2/2');
+nombre(ln('SumaY1/1', 'MuxY/1'), 'Y1');
+nombre(ln('SumaY2/1', 'MuxY/2'), 'Y2');
+ln('MuxY/1', 'ToYp/1');  ln('MuxY/1', 'Scope_Y/1');
 save_system(mdl, archivo);
 close_system(mdl, 0);
 end

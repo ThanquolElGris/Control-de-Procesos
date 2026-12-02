@@ -383,30 +383,31 @@ Se usa en \cmd{CP7\_3.m} para comprobar que un lazo solo da $M_p=4{,}32\%$. Exis
 
 %=====================================================================
 \section{\texttt{CP8\_1.m} -- planta $2\times2$}
-La preparación (L.6--18) es igual a la de \cmd{CP7\_3.m}.
-\codigo{CP8_1.m}{20}{47}
+La preparación (L.6--19) es igual a la de \cmd{CP7\_3.m}. La única diferencia es que en L.13--14 también revisa que exista \cmd{CP8\_1\_planta.slx}.
+\codigo{CP8_1.m}{21}{59}
 \begin{lineas}
-\item[L.21] \cmd{[5 4; 4 3]/(s+1)}: una matriz de números dividida por una FT da una matriz de FT.
-\item[L.22] \cmd{tau = 1}: constante de tiempo de la planta. \cmd{tau\_c = 0.5}: la pedida en lazo cerrado.
-\item[L.23] 100\,s de simulación, con el escalón de $Y_2$ en $t=50$.
-\item[L.27--30] $\mathbf{K}$, $\boldsymbol\Lambda$, determinante ($-1$) y número de condición (66: planta casi singular).
-\item[L.35] Acople contrario: la planta queda como está (diagonal).
-\item[L.36--37] Controladores con las ganancias directas 5 y 3.
-\item[L.39--40] Sin y con interacción.
-\item[L.43--45] FT con interacción y polos: aparece $+0{,}066$, inestable.
-\item[L.46--47] Gráfico, con el eje $y$ limitado a $[-1{,}5,\,3]$ porque la respuesta diverge.
+\item[L.22] \cmd{[5 4; 4 3]/(s+1)}: una matriz de números dividida por una FT da una matriz de FT.
+\item[L.23] \cmd{tau = 1}: constante de tiempo de la planta. \cmd{tau\_c = 0.5}: la pedida en lazo cerrado.
+\item[L.24] 100\,s de simulación, con el escalón de $Y_2$ en $t=50$.
+\item[L.28--31] $\mathbf{K}$, $\boldsymbol\Lambda$, determinante ($-1$) y número de condición (66: planta casi singular).
+\item[L.36--44] Solo con Simulink: ejecuta \cmd{CP8\_1\_planta.slx} ($\Delta U_1=1$ en $t=0$ y $\Delta U_2=1$ en $t=10$). Lee las salidas justo antes de $t=10$ (efecto de $U_1$, que debe dar $[5\ 4]$) y el cambio hasta el final (efecto de $U_2$, que debe dar $[4\ 3]$). Así se \textbf{verifica $\mathbf{K}$ con Simulink}.
+\item[L.47] Acople contrario: la planta queda como está (diagonal).
+\item[L.48--49] Controladores con las ganancias directas 5 y 3.
+\item[L.51--52] Sin y con interacción.
+\item[L.55--57] FT con interacción y polos: aparece $+0{,}066$, inestable.
+\item[L.58--59] Gráfico, con el eje $y$ limitado a $[-1{,}5,\,3]$ porque la respuesta diverge.
 \end{lineas}
-\codigo{CP8_1.m}{49}{87}
+\codigo{CP8_1.m}{61}{99}
 \begin{lineas}
-\item[L.50] Acople de Bristol: columnas intercambiadas, así que el lazo 1 es $Y_1\leftarrow U_2$ y el lazo 2 es $Y_2\leftarrow U_1$.
-\item[L.51--52] \cmd{K(1,2)=4} y \cmd{K(2,1)=4}: ganancias de las nuevas FT directas, que dan $C=0{,}5+0{,}5/s$.
-\item[L.54--60] Sin y con interacción, y polos: $-3{,}94$ y $-0{,}0635$ (estable pero lento).
-\item[L.65] Desacopladores: $-1{,}25$ y $-0{,}75$.
-\item[L.67] Desacopladores con los controladores de c): $\tau=8$\,s.
-\item[L.72--73] Rediseño con la ganancia de la planta desacoplada (\cmd{dcgain(G11d)} vale 0,25), que da $C=8+8/s$.
-\item[L.75] Simulación final, que cumple el requisito.
-\item[L.80] Verificación: en $t=\tau_c=0{,}5$ una respuesta de 1er orden vale $1-e^{-1}=0{,}632$.
-\item[L.83--87] Validación Simulink contra LTI.
+\item[L.62] Acople de Bristol: columnas intercambiadas, así que el lazo 1 es $Y_1\leftarrow U_2$ y el lazo 2 es $Y_2\leftarrow U_1$.
+\item[L.63--64] \cmd{K(1,2)=4} y \cmd{K(2,1)=4}: ganancias de las nuevas FT directas, que dan $C=0{,}5+0{,}5/s$.
+\item[L.66--72] Sin y con interacción, y polos: $-3{,}94$ y $-0{,}0635$ (estable pero lento).
+\item[L.77] Desacopladores: $-1{,}25$ y $-0{,}75$.
+\item[L.79] Desacopladores con los controladores de c): $\tau=8$\,s.
+\item[L.84--85] Rediseño con la ganancia de la planta desacoplada (\cmd{dcgain(G11d)} vale 0,25), que da $C=8+8/s$.
+\item[L.87] Simulación final, que cumple el requisito.
+\item[L.92] Verificación: en $t=\tau_c=0{,}5$ una respuesta de 1er orden vale $1-e^{-1}=0{,}632$.
+\item[L.95--99] Validación Simulink contra LTI.
 \end{lineas}
 
 %=====================================================================
@@ -449,7 +450,7 @@ Para obtener la imagen exacta de cada \cmd{.slx} (por ejemplo, para el informe),
 \begin{lstlisting}[numbers=none]
 exportar_diagramas
 \end{lstlisting}
-Guarda \cmd{figuras/diagrama\_<modelo>.png} de los 5 modelos. También puedes abrir cualquiera con doble clic en el \cmd{.slx}.
+Guarda \cmd{figuras/diagrama\_<modelo>.png} de los 6 modelos. También puedes abrir cualquiera con doble clic en el \cmd{.slx}.
 \end{idea}
 
 \subsection{Lazo MIMO (\texttt{CP7\_3\_lazo\_MIMO}, \texttt{CP8\_1\_lazo\_MIMO}, \texttt{CP8\_2\_lazo\_MIMO})}
@@ -634,6 +635,112 @@ Para elegir el acople (Bristol o contrario) no se cambia el diagrama: se cambia 
 \end{center}
 Es la misma estructura que la del CP7.3, con tres diferencias: las válvulas tienen ganancia 1; \textbf{no hay bloque de nivel}, porque al ser un tanque cerrado $F_3=F_1+F_2$ sale directo de \cmd{SumaF}; y el bloque de temperatura es $\frac{1}{Vs+F_{3o}}$. Los datos guardados son los del punto b) ($F_{3o}=2$, $T_{3o}=60$).
 
+\subsection{Diagramas del CP8.1}
+El CP8.1 usa dos modelos: \cmd{CP8\_1\_planta.slx} (la planta del enunciado) y \cmd{CP8\_1\_lazo\_MIMO.slx} (el lazo de la sección 8.1, cargado con los números de cada inciso).
+
+\subsubsection*{Planta del enunciado (\texttt{CP8\_1\_planta})}
+\begin{center}
+\begin{tikzpicture}[x=0.024cm,y=-0.024cm,>=Stealth,font=\scriptsize,
+  tfb/.style={draw,fill=white,minimum width=1.25cm,minimum height=0.7cm,inner sep=2pt},
+  sb/.style={draw,circle,fill=white,minimum size=0.36cm,inner sep=0,font=\tiny},
+  stp/.style={draw,fill=white,minimum width=0.55cm,minimum height=0.55cm,inner sep=0},
+  nm/.style={font=\tiny\ttfamily,text=gray!70!black},
+  every path/.style={->,thin}]
+\node[stp] (U1) at (45,100) {\tikz[x=1mm,y=1mm]\draw[-] (0,0)--(1.5,0)--(1.5,2)--(3,2);}; \node[nm,below=0pt of U1] {dU1};
+\node[stp] (U2) at (45,350) {\tikz[x=1mm,y=1mm]\draw[-] (0,0)--(1.5,0)--(1.5,2)--(3,2);}; \node[nm,below=0pt of U2] {dU2};
+\node[tfb] (G11) at (170,100) {$\frac{5}{s+1}$}; \node[nm,below=0pt of G11] {G11};
+\node[tfb] (G21) at (170,180) {$\frac{4}{s+1}$}; \node[nm,below=0pt of G21] {G21};
+\node[tfb] (G12) at (170,270) {$\frac{4}{s+1}$}; \node[nm,below=0pt of G12] {G12};
+\node[tfb] (G22) at (170,350) {$\frac{3}{s+1}$}; \node[nm,below=0pt of G22] {G22};
+\node[sb] (S1) at (290,100) {+}; \node[nm,above=0pt of S1] {SumaY1};
+\node[sb] (S2) at (290,350) {+}; \node[nm,below=0pt of S2] {SumaY2};
+\node[draw,fill=black,minimum width=0.08cm,minimum height=1.2cm,inner sep=0] (MX) at (382,225) {}; \node[nm,below=0pt of MX] {MuxY};
+\node[draw,fill=white,minimum width=1cm,minimum height=0.5cm,font=\tiny\ttfamily] (TO) at (465,225) {yp}; \node[nm,below=0pt of TO] {To Workspace};
+\node[draw,fill=white,minimum width=0.5cm,minimum height=0.5cm,inner sep=0,font=\tiny] (SC) at (455,285) {Scope};
+\draw (U1)--node[above]{U1}(G11);
+\draw (100,100)--(100,180)--(G21.west); \fill (100,100) circle (1.3);
+\draw (U2)--node[below]{U2}(G22);
+\draw (110,350)--(110,270)--(G12.west); \fill (110,350) circle (1.3);
+\draw (G11)--(S1);
+\draw (G12.east)--(290,270)--(S1.south);
+\draw (G21.east)--(250,180)--(250,330)--(290,330)--(S2.north);
+\draw (G22)--(S2);
+\draw (S1.east)--node[above]{Y1}(350,100)--(350,207)--(MX.west|-0,207);
+\draw (S2.east)--node[below]{Y2}(350,350)--(350,243)--(MX.west|-0,243);
+\draw (MX.east)--(TO.west); \draw (415,225)--(415,285)--(SC.west); \fill (415,225) circle (1.3);
+\end{tikzpicture}
+\end{center}
+Es el diagrama del enunciado. $\Delta U_1=1$ en $t=0$ y $\Delta U_2=1$ en $t=10$\,s; \cmd{CP8\_1.m} lee las salidas y comprueba las ganancias: el efecto de $U_1$ es $[5\ \ 4]$ y el de $U_2$ es $[4\ \ 3]$ (inciso a). Los números están escritos directamente en los bloques (la planta no cambia), así que el modelo se corre con \emph{Run} sin preparar nada.
+
+\subsubsection*{Lazo con desacopladores y controladores rediseñados (inciso e)}
+Así queda \cmd{CP8\_1\_lazo\_MIMO} después de que \cmd{CP8\_1.m} carga el caso final. Como es el acople de Bristol, \textbf{$u_1$ es $U_2$ y $u_2$ es $U_1$}, y la planta tiene las columnas intercambiadas.
+\begin{center}
+\begin{tikzpicture}[x=0.0168cm,y=-0.0168cm,>=Stealth,font=\scriptsize,
+  tfb/.style={draw,fill=white,minimum width=1.45cm,minimum height=0.62cm,inner sep=1pt},
+  gb/.style={draw,fill=white,isosceles triangle,isosceles triangle apex angle=60,minimum height=0.48cm,inner sep=0.5pt,font=\tiny},
+  sb/.style={draw,circle,fill=white,minimum size=0.34cm,inner sep=0,font=\tiny},
+  stp/.style={draw,fill=white,minimum width=0.5cm,minimum height=0.5cm,inner sep=0},
+  nm/.style={font=\tiny\ttfamily,text=gray!70!black},
+  every path/.style={->,thin}]
+\node[stp] (R1) at (45,100) {\tikz[x=1mm,y=1mm]\draw[-] (0,0)--(1.5,0)--(1.5,2)--(3,2);}; \node[nm,below=0pt of R1] {Ref1 (t=0)};
+\node[stp] (R2) at (45,450) {\tikz[x=1mm,y=1mm]\draw[-] (0,0)--(1.5,0)--(1.5,2)--(3,2);}; \node[nm,below=0pt of R2] {Ref2 (t=50)};
+\node[sb] (E1) at (120,100) {}; \node[sb] (E2) at (120,450) {};
+\node[tfb] (C1) at (215,100) {$\frac{8s+8}{s}$}; \node[nm,below=0pt of C1] {C1};
+\node[tfb] (C2) at (215,450) {$\frac{8s+8}{s}$}; \node[nm,below=0pt of C2] {C2};
+\node[tfb,minimum width=1.0cm] (D21) at (340,200) {$-0{,}75$}; \node[nm,below=0pt of D21] {D21};
+\node[gb] (kD21) at (412,200) {1};
+\node[tfb,minimum width=1.0cm] (D12) at (340,350) {$-1{,}25$}; \node[nm,below=0pt of D12] {D12};
+\node[gb] (kD12) at (412,350) {1};
+\node[sb] (U1) at (480,100) {+}; \node[sb] (U2) at (480,450) {+};
+\node[tfb] (P11) at (605,60)  {$\frac{4}{s+1}$}; \node[nm,above=0pt of P11] {P11 = G12 (Y1$\leftarrow$U2)};
+\node[tfb] (P12) at (605,160) {$\frac{5}{s+1}$}; \node[nm,below=0pt of P12] {P12 = G11 (Y1$\leftarrow$U1)};
+\node[tfb] (P21) at (605,350) {$\frac{3}{s+1}$}; \node[nm,above=0pt of P21] {P21 = G22 (Y2$\leftarrow$U2)};
+\node[tfb] (P22) at (605,450) {$\frac{4}{s+1}$}; \node[nm,below=0pt of P22] {P22 = G21 (Y2$\leftarrow$U1)};
+\node[gb] (k12) at (695,160) {1}; \node[gb] (k21) at (695,350) {1};
+\node[sb] (Y1) at (770,100) {+}; \node[sb] (Y2) at (770,450) {+};
+\draw (R1)--(E1.west); \draw (R2)--(E2.west);
+\draw (E1)--node[above]{e1}(C1); \draw (E2)--node[above]{e2}(C2);
+\draw (C1.east)--node[above,pos=.55]{v1}(U1.west);
+\draw (C2.east)--node[below,pos=.55]{v2}(U2.west);
+\draw (280,100)--(280,200)--(D21.west); \fill (280,100) circle (1.6);
+\draw (290,450)--(290,350)--(D12.west); \fill (290,450) circle (1.6);
+\draw (D21)--(kD21.west); \draw (D12)--(kD12.west);
+\draw (kD21.east)--(456,200)--(456,440)--(U2.north);
+\draw (kD12.east)--(480,350)--(U1.south);
+\draw (U1.east)--node[above,font=\tiny]{u1=U2}(530,100)--(530,60)--(P11.west);
+\draw (530,100)--(530,350)--(P21.west); \fill (530,100) circle (1.6);
+\draw (U2.east)--node[below,font=\tiny]{u2=U1}(P22.west);
+\draw (542,450)--(542,160)--(P12.west); \fill (542,450) circle (1.6);
+\draw (P11.east)--(740,60)--(740,100)--(Y1.west);
+\draw (P12)--(k12.west); \draw (k12.east)--(770,160)--(Y1.south);
+\draw (P21)--(k21.west); \draw (k21.east)--(770,350)--(Y2.north);
+\draw (P22)--(Y2.west);
+\draw (Y1.east)--node[above,pos=.8]{Y1}(845,100);
+\draw (Y2.east)--node[below,pos=.8]{Y2}(845,450);
+\draw (815,100)--(815,15)--(120,15)--(E1.north); \fill (815,100) circle (1.6);
+\draw (815,450)--(815,500)--(120,500)--(E2.south); \fill (815,450) circle (1.6);
+\node[font=\tiny] at (131,82) {$-$}; \node[font=\tiny] at (131,470) {$-$};
+\end{tikzpicture}
+\end{center}
+Comprobación con el diagrama: si $v_1$ sube 1, el desacoplador manda $U_2=1$ y $U_1=-0{,}75$. Entonces $Y_2=3(1)+4(-0{,}75)=0$ (no se mueve) y $Y_1=4(1)+5(-0{,}75)=0{,}25$, que es la ganancia de la planta desacoplada.
+
+\subsubsection*{Qué carga \texttt{CP8\_1.m} en el lazo en cada inciso}
+\begin{center}\footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.9}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Inciso & $u_1$, $u_2$ & P11, P12, P21, P22$^{*}$ & C1 & C2 & D12, D21 & \cmd{kdes} & \cmd{kint}\\
+\midrule
+b) sin interacción & $U_1$, $U_2$ & 5, 4, 4, 3 & $\frac{s+1}{2{,}5s}$ & $\frac{s+1}{1{,}5s}$ & -- & 0 & 0\\
+b) con interacción & $U_1$, $U_2$ & 5, 4, 4, 3 & $\frac{s+1}{2{,}5s}$ & $\frac{s+1}{1{,}5s}$ & -- & 0 & 1\\
+c) sin interacción & $U_2$, $U_1$ & 4, 5, 3, 4 & $\frac{s+1}{2s}$ & $\frac{s+1}{2s}$ & -- & 0 & 0\\
+c) con interacción & $U_2$, $U_1$ & 4, 5, 3, 4 & $\frac{s+1}{2s}$ & $\frac{s+1}{2s}$ & -- & 0 & 1\\
+d) desacoplado & $U_2$, $U_1$ & 4, 5, 3, 4 & $\frac{s+1}{2s}$ & $\frac{s+1}{2s}$ & $-1{,}25$, $-0{,}75$ & 1 & 1\\
+e) rediseñado & $U_2$, $U_1$ & 4, 5, 3, 4 & $\frac{8s+8}{s}$ & $\frac{8s+8}{s}$ & $-1{,}25$, $-0{,}75$ & 1 & 1\\
+\bottomrule
+\end{tabular}
+\end{center}
+$^{*}$Numeradores; todos con denominador $s+1$. El diagrama es siempre el mismo; lo único que cambia entre incisos son esos valores. Los controladores se escriben como \cmd{(s+1)/(2.5 s)}, que es lo mismo que $0{,}4+0{,}4/s$.
+
 \subsection{Cómo correr un modelo a mano}
 \begin{enumerate}
 \item Ejecuta primero el script del ejercicio (por ejemplo \cmd{CP7\_3}). Cada simulación deja cargados en el modelo los valores de ese caso; queda el \textbf{último} caso simulado.
@@ -646,51 +753,52 @@ Es la misma estructura que la del CP7.3, con tres diferencias: las válvulas tie
 \section{\texttt{construir\_modelos.m} -- los modelos Simulink}
 
 \subsection{Función principal}
-\codigo{construir_modelos.m}{23}{33}
+\codigo{construir_modelos.m}{24}{35}
 \begin{lineas}
-\item[L.23] Carpeta donde está el archivo: ahí se guardan los \cmd{.slx}.
-\item[L.24--31] Crea los 5 modelos: 2 plantas (CP7.3 y CP8.2) y 3 lazos (uno por ejercicio). Los 3 lazos tienen la \emph{misma} estructura y solo cambia la descripción.
+\item[L.24] Carpeta donde está el archivo: ahí se guardan los \cmd{.slx}.
+\item[L.25--33] Crea los 6 modelos: 3 plantas (CP7.3, CP8.1 y CP8.2) y 3 lazos (uno por ejercicio). Los 3 lazos tienen la \emph{misma} estructura y solo cambia la descripción.
 \end{lineas}
 
 \subsection{El lazo MIMO}
-\codigo{construir_modelos.m}{36}{84}
+\codigo{construir_modelos.m}{38}{86}
 \begin{lineas}
-\item[L.37--39] Si el modelo está abierto lo cierra sin guardar, y borra el \cmd{.slx} viejo para crearlo de cero.
-\item[L.40] \cmd{new\_system}: modelo vacío en memoria.
-\item[L.41--42] Configuración: \cmd{ode45} (resolvedor de paso variable) con tolerancia $10^{-6}$.
-\item[L.44--46] Rutas de los bloques en la librería de Simulink.
-\item[L.47] Atajo \cmd{add}: \cmd{add\_block(librería, 'modelo/nombre', 'Position', [izq arriba der abajo], ...)} agrega un bloque en esa posición, en píxeles.
-\item[L.50--51] Escalones de referencia. Sus parámetros son \emph{variables} (\cmd{t\_r1}, \cmd{A\_r1}), que \cmd{sim\_lazo\_mimo} carga antes de simular.
-\item[L.53--54] Comparadores. \cmd{'|+-'}: la primera posición queda vacía, la segunda entrada suma ($r$) y la tercera resta ($y$).
-\item[L.56--57] Controladores como \emph{Transfer Fcn}, con numerador \cmd{C1n} y denominador \cmd{C1d}.
-\item[L.59--62] Desacopladores: una FT seguida de una ganancia \cmd{kdes}, que vale 0 para desactivarlos.
-\item[L.63--64] Sumadores que forman $u_1=v_1+D_{12}v_2$ y $u_2=D_{21}v_1+v_2$.
-\item[L.66--71] Las 4 FT de la planta. Los cruces pasan por la ganancia \cmd{kint} (0 o 1).
-\item[L.72--73] Sumadores de salida: $y_1=P_{11}u_1+kP_{12}u_2$ y $y_2=kP_{21}u_1+P_{22}u_2$.
-\item[L.75--84] Registro: los \emph{Mux} juntan dos señales en una, los \emph{To Workspace} las guardan como \cmd{y}, \cmd{r} y \cmd{u} (formato \cmd{Array}) y los \emph{Scope} permiten verlas en pantalla. \cmd{Orientation left} solo gira bloques para que el dibujo quede ordenado.
+\item[L.39--41] Si el modelo está abierto lo cierra sin guardar, y borra el \cmd{.slx} viejo para crearlo de cero.
+\item[L.42] \cmd{new\_system}: modelo vacío en memoria.
+\item[L.43--44] Configuración: \cmd{ode45} (resolvedor de paso variable) con tolerancia $10^{-6}$.
+\item[L.46--48] Rutas de los bloques en la librería de Simulink.
+\item[L.49] Atajo \cmd{add}: \cmd{add\_block(librería, 'modelo/nombre', 'Position', [izq arriba der abajo], ...)} agrega un bloque en esa posición, en píxeles.
+\item[L.52--53] Escalones de referencia. Sus parámetros son \emph{variables} (\cmd{t\_r1}, \cmd{A\_r1}), que \cmd{sim\_lazo\_mimo} carga antes de simular.
+\item[L.55--56] Comparadores. \cmd{'|+-'}: la primera posición queda vacía, la segunda entrada suma ($r$) y la tercera resta ($y$).
+\item[L.58--59] Controladores como \emph{Transfer Fcn}, con numerador \cmd{C1n} y denominador \cmd{C1d}.
+\item[L.61--64] Desacopladores: una FT seguida de una ganancia \cmd{kdes}, que vale 0 para desactivarlos.
+\item[L.65--66] Sumadores que forman $u_1=v_1+D_{12}v_2$ y $u_2=D_{21}v_1+v_2$.
+\item[L.68--73] Las 4 FT de la planta. Los cruces pasan por la ganancia \cmd{kint} (0 o 1).
+\item[L.74--75] Sumadores de salida: $y_1=P_{11}u_1+kP_{12}u_2$ y $y_2=kP_{21}u_1+P_{22}u_2$.
+\item[L.77--86] Registro: los \emph{Mux} juntan dos señales en una, los \emph{To Workspace} las guardan como \cmd{y}, \cmd{r} y \cmd{u} (formato \cmd{Array}) y los \emph{Scope} permiten verlas en pantalla. \cmd{Orientation left} solo gira bloques para que el dibujo quede ordenado.
 \end{lineas}
-\codigo{construir_modelos.m}{86}{108}
+\codigo{construir_modelos.m}{88}{110}
 \begin{lineas}
-\item[L.86] Atajo \cmd{ln} para conectar: \cmd{'Bloque/1'} significa ``puerto 1 de ese bloque''.
-\item[L.87] Atajo \cmd{nombre} para poner nombre a una señal (\cmd{e1}, \cmd{v1}, \cmd{u1}, \cmd{y1}), que se ve en el diagrama.
-\item[L.88--103] Todas las conexiones, en el orden del lazo: referencia, comparador, controlador, desacopladores, sumadores $u$, planta, sumadores $y$ y realimentación al comparador (L.98). Conectar dos veces la misma salida crea una bifurcación de la señal.
-\item[L.105] Carga valores por defecto (L.217).
-\item[L.106--107] Guarda el \cmd{.slx} y lo cierra.
+\item[L.88] Atajo \cmd{ln} para conectar: \cmd{'Bloque/1'} significa ``puerto 1 de ese bloque''.
+\item[L.89] Atajo \cmd{nombre} para poner nombre a una señal (\cmd{e1}, \cmd{v1}, \cmd{u1}, \cmd{y1}), que se ve en el diagrama.
+\item[L.90--105] Todas las conexiones, en el orden del lazo: referencia, comparador, controlador, desacopladores, sumadores $u$, planta, sumadores $y$ y realimentación al comparador (L.100). Conectar dos veces la misma salida crea una bifurcación de la señal.
+\item[L.107] Carga valores por defecto (L.255).
+\item[L.108--109] Guarda el \cmd{.slx} y lo cierra.
 \end{lineas}
 
 \subsection{Funciones auxiliares}
-\codigo{construir_modelos.m}{209}{227}
+\codigo{construir_modelos.m}{247}{265}
 \begin{lineas}
-\item[L.209--214] \cmd{linea}: intenta conectar con trazado automático (\cmd{autorouting}). Si esa versión de MATLAB no lo acepta, conecta sin él.
-\item[L.217--227] \cmd{valores\_por\_defecto}: escribe un caso simple (plantas $1/(s+1)$, PI unitario) en el Model Workspace, para que el modelo se pueda abrir y compilar sin errores aunque no se haya ejecutado un script. \cmd{sim\_lazo\_mimo} reemplaza estos valores antes de cada simulación.
+\item[L.247--253] \cmd{linea}: intenta conectar con trazado automático (\cmd{autorouting}). Si esa versión de MATLAB no lo acepta, conecta sin él.
+\item[L.255--265] \cmd{valores\_por\_defecto}: escribe un caso simple (plantas $1/(s+1)$, PI unitario) en el Model Workspace, para que el modelo se pueda abrir y compilar sin errores aunque no se haya ejecutado un script. \cmd{sim\_lazo\_mimo} reemplaza estos valores antes de cada simulación.
 \end{lineas}
 
-\subsection{Las plantas (\texttt{construir\_planta\_tanque} y \texttt{construir\_planta\_tanque\_cerrado})}
+\subsection{Las plantas (\texttt{construir\_planta\_tanque}, \texttt{construir\_planta\_8\_1} y \texttt{construir\_planta\_tanque\_cerrado})}
 Siguen la misma receta (crear el modelo, agregar bloques, conectar y guardar), pero arman el diagrama físico del inciso a):
 \begin{itemize}
 \item Dos escalones $\Delta M_1$ y $\Delta M_2$ con dos válvulas $K_v/(T_vs+1)$, que dan $F_1$ y $F_2$.
 \item \textbf{CP7.3:} $F_1+F_2$ pasa por $1/(As+c)$ y da $H$.
 \item \textbf{CP8.2:} $F_1+F_2$ es directamente $F_3$ (tanque cerrado).
+\item \textbf{CP8.1} (\cmd{construir\_planta\_8\_1}, L.113--146): no es un tanque, sino las 4 FT del enunciado ($5$, $4$, $4$ y $3$ sobre $s+1$) con números fijos, dos sumadores que dan $Y_1$ e $Y_2$, y escalones de prueba en $U_1$ ($t=0$) y $U_2$ ($t=10$).
 \item Ganancias $(T_1-T_{3o})$ y $(T_2-T_{3o})$, un sumador y el bloque $1/(Ah_os+F_{3o})$ (CP7.3) o $1/(Vs+F_{3o})$ (CP8.2), que dan $T_3$.
 \item Los datos del punto de operación quedan guardados en el Model Workspace, así que estos modelos se pueden abrir y correr directamente con \emph{Run}.
 \end{itemize}

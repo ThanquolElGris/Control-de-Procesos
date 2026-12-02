@@ -10,7 +10,8 @@ addpath(carpeta);
 esOctave = exist('OCTAVE_VERSION', 'builtin') ~= 0;
 if esOctave, pkg load control; end
 usarSimulink = ~esOctave && ~isempty(ver('simulink'));
-if usarSimulink && ~exist(fullfile(carpeta, 'CP8_1_lazo_MIMO.slx'), 'file')
+if usarSimulink && (~exist(fullfile(carpeta, 'CP8_1_lazo_MIMO.slx'), 'file') || ...
+                   ~exist(fullfile(carpeta, 'CP8_1_planta.slx'), 'file'))
     construir_modelos;
 end
 figdir = fullfile(carpeta, 'figuras');
@@ -30,6 +31,17 @@ fprintf('a) K =\n'); disp(K); fprintf('   Lambda =\n'); disp(Lambda);
 fprintf('   det(K) = %g ,  cond(K) = %.1f\n', det(K), cond(K));
 % lambda11 = -15 (<0)  -> NO aparear U1->Y1, U2->Y2
 % lambda12 = 16        -> acople sugerido: U2 -> Y1 , U1 -> Y2
+
+% Validacion con el modelo Simulink de la planta (escalon dU1=1 en t=0 y dU2=1 en t=10 s)
+if usarSimulink
+    load_system('CP8_1_planta');
+    sp = sim('CP8_1_planta', 'StopTime', '20', 'ReturnWorkspaceOutputs', 'on');
+    yp = sp.get('yp'); tp = sp.tout;
+    [tp, iu] = unique(tp, 'last');  yp = yp(iu,:);   % elimina instantes repetidos
+    fprintf('   Simulink: efecto de U1 = [%.3f %.3f]   efecto de U2 = [%.3f %.3f]  (deben ser [5 4] y [4 3])\n', ...
+        interp1(tp, yp(:,1), 9.99), interp1(tp, yp(:,2), 9.99), ...
+        yp(end,1) - interp1(tp, yp(:,1), 9.99), yp(end,2) - interp1(tp, yp(:,2), 9.99));
+end
 
 %% b) Acople CONTRARIO a Bristol: U1 -> Y1, U2 -> Y2
 PC = G;                                         % orden por lazos (diagonal)
