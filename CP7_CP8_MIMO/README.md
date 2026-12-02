@@ -19,7 +19,8 @@
    - `CP7_3_planta_tanque.slx`: diagrama en bloques de la planta del tanque (inciso a).
    - `CP8_2_planta_tanque.slx`: diagrama en bloques del tanque cerrado (CP8.2 a).
    - `CP7_3_lazo_MIMO.slx`, `CP8_1_lazo_MIMO.slx` y `CP8_2_lazo_MIMO.slx`: lazo MIMO 2x2 con PI, desacopladores e interacción conmutable (`kint`).
-3. Ejecutar `CP7_3`, `CP8_1` y `CP8_2`. Cada script:
+3. Ejecutar `CP7_3`, `CP8_1` y `CP8_2`.
+4. Opcional: `exportar_diagramas` guarda una imagen PNG de cada modelo Simulink en `matlab/figuras/`. Cada script:
    - muestra en consola las ganancias, Λ, controladores, desacopladores, FT en lazo cerrado, polos e índices (Mp, ts, acople);
    - simula cada caso con LTI (`lsim`) y con Simulink, superpone ambas respuestas y reporta la diferencia máxima entre ellas;
    - guarda las figuras en `matlab/figuras/`.

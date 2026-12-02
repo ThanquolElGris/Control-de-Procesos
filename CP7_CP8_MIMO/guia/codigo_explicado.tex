@@ -11,6 +11,8 @@
 \usepackage{enumitem}
 \usepackage{fancyhdr}
 \usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc}
 \usepackage[hidelinks]{hyperref}
 
 \definecolor{azul}{RGB}{20,70,140}
@@ -76,6 +78,7 @@ Archivo & Tipo & Para qué sirve\\
 \midrule
 \cmd{imprimir\_metricas.m}, \cmd{txt\_controlador.m} & presentación & Texto en la consola\\
 \cmd{graficar\_caso.m} & presentación & Gráficos y archivos PNG\\
+\cmd{exportar\_diagramas.m} & presentación & Imagen PNG de cada modelo Simulink\\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -436,6 +439,208 @@ La preparación (L.8--20) es igual a la de los otros scripts.
 \item[L.82--84] Estudio del acople contrario, incisos j) a n), con $\lambda=1-$\cmd{lb}$=1/3$. Las raíces dan $\pm j1{,}414$: marginal.
 \item[L.88--91] Compara la etapa 4 (\cmd{r(4)}) de los dos acoples: la diferencia es prácticamente 0, así que el resultado es idéntico.
 \end{lineas}
+
+%=====================================================================
+\section{Los diagramas de Simulink}
+Los modelos los crea \cmd{construir\_modelos.m}. Abajo están dibujados con los \textbf{mismos bloques, nombres y posiciones} que tienen en Simulink (las coordenadas salen del campo \cmd{'Position'} de cada \cmd{add\_block}). En los bloques \emph{Transfer Fcn} se ve el nombre de las variables de numerador y denominador, porque son paramétricos: los números los carga cada script antes de simular.
+
+\begin{idea}[Imagen real de los modelos]
+Para obtener la imagen exacta de cada \cmd{.slx} (por ejemplo, para el informe), ejecuta en MATLAB:
+\begin{lstlisting}[numbers=none]
+exportar_diagramas
+\end{lstlisting}
+Guarda \cmd{figuras/diagrama\_<modelo>.png} de los 5 modelos. También puedes abrir cualquiera con doble clic en el \cmd{.slx}.
+\end{idea}
+
+\subsection{Lazo MIMO (\texttt{CP7\_3\_lazo\_MIMO}, \texttt{CP8\_1\_lazo\_MIMO}, \texttt{CP8\_2\_lazo\_MIMO})}
+Los tres modelos de lazo son idénticos; solo cambian los valores que carga cada script.
+
+\begin{center}
+\begin{tikzpicture}[x=0.0168cm,y=-0.0168cm,>=Stealth,font=\scriptsize,
+  tfb/.style={draw,fill=white,minimum width=1.45cm,minimum height=0.62cm,inner sep=1pt},
+  gb/.style={draw,fill=white,isosceles triangle,isosceles triangle apex angle=60,minimum height=0.48cm,inner sep=0.5pt,font=\tiny},
+  sb/.style={draw,circle,fill=white,minimum size=0.34cm,inner sep=0,font=\tiny},
+  stp/.style={draw,fill=white,minimum width=0.5cm,minimum height=0.5cm,inner sep=0},
+  nm/.style={font=\tiny\ttfamily,text=gray!70!black},
+  every path/.style={->,thin}]
+% bloques
+\node[stp] (R1) at (45,100) {\tikz[x=1mm,y=1mm]\draw[-] (0,0)--(1.5,0)--(1.5,2)--(3,2);}; \node[nm,below=0pt of R1] {Ref1};
+\node[stp] (R2) at (45,450) {\tikz[x=1mm,y=1mm]\draw[-] (0,0)--(1.5,0)--(1.5,2)--(3,2);}; \node[nm,below=0pt of R2] {Ref2};
+\node[sb] (E1) at (120,100) {}; \node[nm,below left=0pt and -2pt of E1] {E1};
+\node[sb] (E2) at (120,450) {}; \node[nm,above left=0pt and -2pt of E2] {E2};
+\node[tfb] (C1) at (215,100) {$\frac{\texttt{C1n}(s)}{\texttt{C1d}(s)}$}; \node[nm,below=0pt of C1] {C1};
+\node[tfb] (C2) at (215,450) {$\frac{\texttt{C2n}(s)}{\texttt{C2d}(s)}$}; \node[nm,below=0pt of C2] {C2};
+\node[tfb,minimum width=1.25cm] (D21) at (340,200) {$\frac{\texttt{D21n}}{\texttt{D21d}}$}; \node[nm,below=0pt of D21] {D21};
+\node[gb] (kD21) at (412,200) {\texttt{kdes21}}; 
+\node[tfb,minimum width=1.25cm] (D12) at (340,350) {$\frac{\texttt{D12n}}{\texttt{D12d}}$}; \node[nm,below=0pt of D12] {D12};
+\node[gb] (kD12) at (412,350) {\texttt{kdes12}};
+\node[sb] (U1) at (480,100) {+}; \node[nm,below right=-2pt and -1pt of U1] {U1};
+\node[sb] (U2) at (480,450) {+}; \node[nm,below=0pt of U2] {U2};
+\node[tfb] (P11) at (605,60)  {$\frac{\texttt{P11n}(s)}{\texttt{P11d}(s)}$}; \node[nm,above=0pt of P11] {P11};
+\node[tfb] (P12) at (605,160) {$\frac{\texttt{P12n}(s)}{\texttt{P12d}(s)}$}; \node[nm,below=0pt of P12] {P12};
+\node[tfb] (P21) at (605,350) {$\frac{\texttt{P21n}(s)}{\texttt{P21d}(s)}$}; \node[nm,above=0pt of P21] {P21};
+\node[tfb] (P22) at (605,450) {$\frac{\texttt{P22n}(s)}{\texttt{P22d}(s)}$}; \node[nm,below=0pt of P22] {P22};
+\node[gb] (k12) at (695,160) {\texttt{kint}}; 
+\node[gb] (k21) at (695,350) {\texttt{kint}};
+\node[sb] (Y1) at (770,100) {+}; \node[nm,below right=-2pt and -1pt of Y1] {Y1};
+\node[sb] (Y2) at (770,450) {+}; \node[nm,above left=-1pt and 0pt of Y2] {Y2};
+\node[draw,fill=black,minimum width=0.08cm,minimum height=1cm,inner sep=0] (MY) at (852,275) {}; \node[nm,below=0pt of MY] {MuxY};
+\node[draw,fill=white,minimum width=1.1cm,minimum height=0.5cm,inner sep=1pt,font=\tiny\ttfamily] (TY) at (935,275) {y}; \node[nm,below=0pt of TY] {To Workspace};
+\node[draw,fill=white,minimum width=0.5cm,minimum height=0.5cm,inner sep=0,font=\tiny] (SY) at (925,340) {Scope};
+% senales
+\draw (R1)--(E1.west);
+\draw (R2)--(E2.west);
+\draw (E1)--node[above]{e1}(C1);
+\draw (E2)--node[above]{e2}(C2);
+\draw (C1.east)--node[above,pos=.55]{v1}(U1.west);
+\draw (C2.east)--node[below,pos=.55]{v2}(U2.west);
+\draw (280,100)--(280,200)--(D21.west); \fill (280,100) circle (1.6);
+\draw (290,450)--(290,350)--(D12.west); \fill (290,450) circle (1.6);
+\draw (D21)--(kD21.west); \draw (D12)--(kD12.west);
+\draw (kD21.east)--(456,200)--(456,440)--(U2.north);
+\draw (kD12.east)--(480,350)--(U1.south);
+\draw (U1.east)--node[above]{u1}(530,100)--(530,60)--(P11.west);
+\draw (530,100)--(530,350)--(P21.west); \fill (530,100) circle (1.6);
+\draw (U2.east)--node[below]{u2}(P22.west);
+\draw (542,450)--(542,160)--(P12.west); \fill (542,450) circle (1.6);
+\draw (P11.east)--(740,60)--(740,100)--(Y1.west);
+\draw (P12)--(k12.west); \draw (k12.east)--(770,160)--(Y1.south);
+\draw (P21)--(k21.west); \draw (k21.east)--(770,350)--(Y2.north);
+\draw (P22)--(Y2.west);
+\draw (Y1.east)--node[above]{y1}(820,100)--(820,262)--(MY.west|-0,262);
+\draw (Y2.east)--node[below]{y2}(820,450)--(820,288)--(MY.west|-0,288);
+\draw (820,100)--(820,15)--(120,15)--(E1.north); \fill (820,100) circle (1.6);
+\draw (820,450)--(820,500)--(120,500)--(E2.south); \fill (820,450) circle (1.6);
+\node[font=\tiny] at (131,82) {$-$}; \node[font=\tiny] at (131,470) {$-$};
+\draw (MY.east)--(TY.west); \draw (885,275)--(885,340)--(SY.west); \fill (885,275) circle (1.6);
+\end{tikzpicture}
+\end{center}
+{\footnotesize Además hay un Mux y un To Workspace para guardar las referencias (\cmd{r}) y otro par para los mandos (\cmd{u}), con un Scope, que no se dibujaron para no recargar la figura. En Simulink la realimentación entra por abajo de \cmd{E1}; aquí se dibujó por arriba para que se lea mejor.}
+
+\begin{center}\small
+\begin{tabular}{@{}p{0.22\textwidth}p{0.2\textwidth}p{0.52\textwidth}@{}}
+\toprule
+Bloque & Tipo (librería) & Qué hace y qué variable usa\\
+\midrule
+\cmd{Ref1}, \cmd{Ref2} & Step (Sources) & Escalones de referencia: $r_1$ en \cmd{t\_r1}=0 y $r_2$ en \cmd{t\_r2}=$t_2$, de amplitud \cmd{A\_r1}, \cmd{A\_r2}=1.\\
+\cmd{E1}, \cmd{E2} & Sum (Math Op.) & Comparadores $e_i=r_i-y_i$ (signos \cmd{|+-}).\\
+\cmd{C1}, \cmd{C2} & Transfer Fcn (Continuous) & Controladores PI o I. Coeficientes: \cmd{C1n}/\cmd{C1d}, \cmd{C2n}/\cmd{C2d}.\\
+\cmd{D21}, \cmd{D12} & Transfer Fcn & Desacopladores (\cmd{D21n}/\cmd{D21d}, \dots). En estos ejercicios son ganancias puras.\\
+\cmd{kD21}, \cmd{kD12} & Gain (Math Op.) & \cmd{kdes21}, \cmd{kdes12}: 1 = desacopladores activos, 0 = apagados.\\
+\cmd{U1}, \cmd{U2} & Sum & Mandos: $u_1=v_1+D_{12}v_2$ y $u_2=D_{21}v_1+v_2$.\\
+\cmd{P11} \dots\ \cmd{P22} & Transfer Fcn & Planta ordenada por lazos (\cmd{P11n}/\cmd{P11d}, \dots).\\
+\cmd{kint12}, \cmd{kint21} & Gain & \cmd{kint}: 1 = con interacción, 0 = sin interacción (corta los cruces).\\
+\cmd{Y1}, \cmd{Y2} & Sum & Salidas: $y_1=P_{11}u_1+k\,P_{12}u_2$ y $y_2=k\,P_{21}u_1+P_{22}u_2$.\\
+\cmd{MuxY} & Mux (Signal Routing) & Junta $y_1$ e $y_2$ en una señal de 2 componentes.\\
+\cmd{ToY} & To Workspace (Sinks) & Guarda las salidas en la variable \cmd{y} (formato Array), que lee \cmd{sim\_lazo\_mimo}.\\
+\cmd{Scope\_y} & Scope (Sinks) & Para ver las salidas en pantalla si se corre a mano.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Cómo se usa cada etapa con el mismo modelo:}
+\begin{center}\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Etapa & \cmd{kint} & \cmd{kdes12}, \cmd{kdes21} & Controladores\\
+\midrule
+Sin interacción & 0 & 0 & originales\\
+Con interacción & 1 & 0 & originales\\
+Desacopladores + $C$ original & 1 & 1 & originales\\
+Desacopladores + $C$ rediseñado & 1 & 1 & rediseñados\\
+\bottomrule
+\end{tabular}
+\end{center}
+Para elegir el acople (Bristol o contrario) no se cambia el diagrama: se cambia \emph{qué FT} se carga en \cmd{P11}\dots\cmd{P22}.
+
+\subsection{Planta del tanque de mezcla (\texttt{CP7\_3\_planta\_tanque})}
+\begin{center}
+\begin{tikzpicture}[x=0.021cm,y=-0.021cm,>=Stealth,font=\scriptsize,
+  tfb/.style={draw,fill=white,minimum height=0.7cm,inner sep=2pt},
+  gb/.style={draw,fill=white,isosceles triangle,isosceles triangle apex angle=60,minimum height=0.6cm,inner sep=0.5pt,font=\tiny},
+  sb/.style={draw,circle,fill=white,minimum size=0.36cm,inner sep=0,font=\tiny},
+  stp/.style={draw,fill=white,minimum width=0.55cm,minimum height=0.55cm,inner sep=0},
+  nm/.style={font=\tiny\ttfamily,text=gray!70!black},
+  every path/.style={->,thin}]
+\node[stp] (M1) at (45,100) {\tikz[x=1mm,y=1mm]\draw[-] (0,0)--(1.5,0)--(1.5,2)--(3,2);}; \node[nm,below=0pt of M1] {dM1};
+\node[stp] (M2) at (45,300) {\tikz[x=1mm,y=1mm]\draw[-] (0,0)--(1.5,0)--(1.5,2)--(3,2);}; \node[nm,below=0pt of M2] {dM2};
+\node[tfb] (V1) at (150,100) {$\frac{K_v}{T_vs+1}$}; \node[nm,below=0pt of V1] {Valvula1};
+\node[tfb] (V2) at (150,300) {$\frac{K_v}{T_vs+1}$}; \node[nm,below=0pt of V2] {Valvula2};
+\node[gb] (G1) at (295,100) {\tiny T1-T3o}; \node[nm,above=0pt of G1] {T1\_T3o};
+\node[gb] (G2) at (295,300) {\tiny T2-T3o}; \node[nm,below left=0pt and -14pt of G2] {T2\_T3o};
+\node[sb] (SF) at (310,200) {}; \node[nm,above left=0pt and -2pt of SF] {SumaF};
+\node[tfb] (NV) at (400,200) {$\frac{1}{As+c}$}; \node[nm,below=0pt of NV] {Nivel};
+\node[sb] (SQ) at (400,300) {+}; \node[nm,below=0pt of SQ] {SumaQ};
+\node[tfb] (TT) at (510,300) {$\frac{1}{Ah_os+F_{3o}}$}; \node[nm,below=0pt of TT] {Temperatura};
+\node[draw,fill=black,minimum width=0.08cm,minimum height=1.1cm,inner sep=0] (MX) at (622,245) {}; \node[nm,below=0pt of MX] {MuxY};
+\node[draw,fill=white,minimum width=1cm,minimum height=0.5cm,font=\tiny\ttfamily] (TO) at (700,245) {yp}; \node[nm,below=0pt of TO] {To Workspace};
+\node[draw,fill=white,minimum width=0.5cm,minimum height=0.5cm,inner sep=0,font=\tiny] (SC) at (690,310) {Scope};
+\draw (M1)--node[above]{M1}(V1); \draw (M2)--node[above]{M2}(V2);
+\draw (V1.east)--node[above]{F1}(G1.west);
+\draw (V2.east)--node[below]{F2}(G2.west);
+\draw (225,100)--(225,200)--(SF.west); \fill (225,100) circle (1.4);
+\draw (240,300)--(240,240)--(310,240)--(SF.south); \fill (240,300) circle (1.4);
+\draw (SF)--(NV);
+\draw (NV.east)--node[above]{H}(585,200)--(585,232)--(MX.west|-0,232);
+\draw (G1.east)--(352,100)--(352,293)--(SQ.west|-0,293);
+\draw (G2.east)--(SQ.west|-0,306);
+\draw (SQ)--(TT);
+\draw (TT.east)--node[above]{T3}(595,300)--(595,258)--(MX.west|-0,258);
+\draw (MX.east)--(TO.west); \draw (650,245)--(650,310)--(SC.west); \fill (650,245) circle (1.4);
+\end{tikzpicture}
+\end{center}
+\begin{itemize}
+\item \cmd{dM1}, \cmd{dM2}: escalones de prueba en los mandos ($\Delta M_1=1$ en $t=0$ y $\Delta M_2=1$ en $t=20$\,min).
+\item \cmd{Valvula1}, \cmd{Valvula2}: $F_i=\frac{K_v}{T_vs+1}M_i$.
+\item \cmd{SumaF} y \cmd{Nivel}: $H=\frac{F_1+F_2}{As+c}$ (balance de masa).
+\item \cmd{T1\_T3o}, \cmd{T2\_T3o}, \cmd{SumaQ} y \cmd{Temperatura}: $T_3=\frac{(T_1-T_{3o})F_1+(T_2-T_{3o})F_2}{Ah_os+F_{3o}}$ (balance de energía).
+\item \cmd{MuxY} y \cmd{To Workspace}: guardan $H$ y $T_3$ en \cmd{yp}. \cmd{CP7\_3.m} los usa para verificar las ganancias $\mathbf{K}$ (inciso b).
+\item Los parámetros (\cmd{Kv}, \cmd{Tv}, \cmd{A}, \cmd{c}, \dots) están guardados en el Model Workspace, así que el modelo se puede correr directamente con \emph{Run}.
+\end{itemize}
+
+\subsection{Planta del tanque cerrado (\texttt{CP8\_2\_planta\_tanque})}
+\begin{center}
+\begin{tikzpicture}[x=0.021cm,y=-0.021cm,>=Stealth,font=\scriptsize,
+  tfb/.style={draw,fill=white,minimum height=0.7cm,inner sep=2pt},
+  gb/.style={draw,fill=white,isosceles triangle,isosceles triangle apex angle=60,minimum height=0.6cm,inner sep=0.5pt,font=\tiny},
+  sb/.style={draw,circle,fill=white,minimum size=0.36cm,inner sep=0,font=\tiny},
+  stp/.style={draw,fill=white,minimum width=0.55cm,minimum height=0.55cm,inner sep=0},
+  nm/.style={font=\tiny\ttfamily,text=gray!70!black},
+  every path/.style={->,thin}]
+\node[stp] (M1) at (45,100) {\tikz[x=1mm,y=1mm]\draw[-] (0,0)--(1.5,0)--(1.5,2)--(3,2);}; \node[nm,below=0pt of M1] {dM1};
+\node[stp] (M2) at (45,300) {\tikz[x=1mm,y=1mm]\draw[-] (0,0)--(1.5,0)--(1.5,2)--(3,2);}; \node[nm,below=0pt of M2] {dM2};
+\node[tfb] (V1) at (150,100) {$\frac{1}{T_vs+1}$}; \node[nm,below=0pt of V1] {Valvula1};
+\node[tfb] (V2) at (150,300) {$\frac{1}{T_vs+1}$}; \node[nm,below=0pt of V2] {Valvula2};
+\node[gb] (G1) at (295,100) {\tiny T1-T3o}; \node[nm,above=0pt of G1] {T1\_T3o};
+\node[gb] (G2) at (295,300) {\tiny T2-T3o}; \node[nm,below left=0pt and -14pt of G2] {T2\_T3o};
+\node[sb] (SF) at (310,200) {}; \node[nm,above left=0pt and -2pt of SF] {SumaF};
+\node[sb] (SQ) at (400,300) {+}; \node[nm,below=0pt of SQ] {SumaQ};
+\node[tfb] (TT) at (500,300) {$\frac{1}{Vs+F_{3o}}$}; \node[nm,below=0pt of TT] {Temperatura};
+\node[draw,fill=black,minimum width=0.08cm,minimum height=1.1cm,inner sep=0] (MX) at (622,245) {}; \node[nm,below=0pt of MX] {MuxY};
+\node[draw,fill=white,minimum width=1cm,minimum height=0.5cm,font=\tiny\ttfamily] (TO) at (700,245) {yp}; \node[nm,below=0pt of TO] {To Workspace};
+\node[draw,fill=white,minimum width=0.5cm,minimum height=0.5cm,inner sep=0,font=\tiny] (SC) at (690,310) {Scope};
+\draw (M1)--node[above]{M1}(V1); \draw (M2)--node[above]{M2}(V2);
+\draw (V1.east)--node[above]{F1}(G1.west);
+\draw (V2.east)--node[below]{F2}(G2.west);
+\draw (225,100)--(225,200)--(SF.west); \fill (225,100) circle (1.4);
+\draw (240,300)--(240,240)--(310,240)--(SF.south); \fill (240,300) circle (1.4);
+\draw (SF.east)--node[above]{F3}(585,200)--(585,232)--(MX.west|-0,232);
+\draw (G1.east)--(352,100)--(352,293)--(SQ.west|-0,293);
+\draw (G2.east)--(SQ.west|-0,306);
+\draw (SQ)--(TT);
+\draw (TT.east)--node[above]{T3}(595,300)--(595,258)--(MX.west|-0,258);
+\draw (MX.east)--(TO.west); \draw (650,245)--(650,310)--(SC.west); \fill (650,245) circle (1.4);
+\end{tikzpicture}
+\end{center}
+Es la misma estructura que la del CP7.3, con tres diferencias: las válvulas tienen ganancia 1; \textbf{no hay bloque de nivel}, porque al ser un tanque cerrado $F_3=F_1+F_2$ sale directo de \cmd{SumaF}; y el bloque de temperatura es $\frac{1}{Vs+F_{3o}}$. Los datos guardados son los del punto b) ($F_{3o}=2$, $T_{3o}=60$).
+
+\subsection{Cómo correr un modelo a mano}
+\begin{enumerate}
+\item Ejecuta primero el script del ejercicio (por ejemplo \cmd{CP7\_3}). Cada simulación deja cargados en el modelo los valores de ese caso; queda el \textbf{último} caso simulado.
+\item Abre el \cmd{.slx} (doble clic) y presiona \emph{Run}.
+\item Doble clic en \cmd{Scope\_y} para ver las salidas.
+\item Para probar otra etapa a mano, cambia \cmd{kint} o \cmd{kdes12}/\cmd{kdes21} en \emph{Modeling $\to$ Model Explorer $\to$ Model Workspace}.
+\end{enumerate}
 
 %=====================================================================
 \section{\texttt{construir\_modelos.m} -- los modelos Simulink}
